@@ -5,6 +5,7 @@
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 Set-Location $root
+git pull
 
 foreach ($tool in 'git', 'python') {
   if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { Write-Host "Missing: $tool. Install it, reopen PowerShell, and run this again." -ForegroundColor Red; exit 1 }

@@ -1,0 +1,93 @@
+{
+ "tr-brown-crewneck": {
+  "file": "tr-brown-crewneck.png",
+  "category": "tops",
+  "photo": "flat-lay",
+  "dept": "u",
+  "slot": "top"
+ },
+ "tr-fairisle-sweater": {
+  "file": "tr-fairisle-sweater.png",
+  "category": "tops",
+  "photo": "flat-lay",
+  "dept": "u",
+  "slot": "top"
+ },
+ "tr-sherpa-jacket": {
+  "file": "tr-sherpa-jacket.png",
+  "category": "tops",
+  "photo": "flat-lay",
+  "dept": "w",
+  "slot": "outer"
+ },
+ "tr-lace-skirt": {
+  "file": "tr-lace-skirt.png",
+  "category": "bottoms",
+  "photo": "flat-lay",
+  "dept": "w",
+  "slot": "bottom"
+ },
+ "tr-pinstripe-trousers": {
+  "file": "tr-pinstripe-trousers.png",
+  "category": "bottoms",
+  "photo": "model",
+  "dept": "w",
+  "slot": "bottom"
+ },
+ "tr-wrap-coat": {
+  "file": "tr-wrap-coat.png",
+  "category": "one-pieces",
+  "photo": "flat-lay",
+  "dept": "w",
+  "slot": "outer"
+ },
+ "tr-camel-coat": {
+  "file": "tr-camel-coat.png",
+  "category": "one-pieces",
+  "photo": "flat-lay",
+  "dept": "w",
+  "slot": "outer"
+ },
+ "tr-peacoat": {
+  "file": "tr-peacoat.png",
+  "category": "tops",
+  "photo": "flat-lay",
+  "dept": "m",
+  "slot": "outer"
+ },
+ "tr-leather-blouson": {
+  "file": "tr-leather-blouson.png",
+  "category": "tops",
+  "photo": "flat-lay",
+  "dept": "m",
+  "slot": "outer"
+ },
+ "tr-wool-bomber": {
+  "file": "tr-wool-bomber.png",
+  "category": "tops",
+  "photo": "flat-lay",
+  "dept": "m",
+  "slot": "outer"
+ },
+ "tr-rugby-sweater": {
+  "file": "tr-rugby-sweater.png",
+  "category": "tops",
+  "photo": "flat-lay",
+  "dept": "m",
+  "slot": "top"
+ },
+ "tr-fatigue-trousers": {
+  "file": "tr-fatigue-trousers.png",
+  "category": "bottoms",
+  "photo": "model",
+  "dept": "m",
+  "slot": "bottom"
+ },
+ "tr-corduroy-trousers": {
+  "file": "tr-corduroy-trousers.png",
+  "category": "bottoms",
+  "photo": "model",
+  "dept": "m",
+  "slot": "bottom"
+ }
+}

@@ -1,4 +1,4 @@
-// Fitted pictures: each outfit generated on the studio mannequin by an AI try-on model (FASHN), so
+// Fitted pictures: each outfit generated on the studio mannequin by FASHN's open try-on model (VTON v1.5), run on a local GPU, so
 // the clothes wrap the body with real folds instead of lying flat over it. One picture per
 // combination of a top (or jacket) and a bottom; "bare" is the undressed mannequin in the same
 // framing. Regenerate when garments or mannequins change. Departments without pictures fall back
@@ -6,8 +6,8 @@
 window.FITTED = {
  "w": {
   "base": "looks/w/",
-  "w": 696,
-  "h": 1296,
+  "w": 463,
+  "h": 864,
   "keys": [
    "bare",
    "st-biker",
@@ -26,8 +26,8 @@ window.FITTED = {
  },
  "m": {
   "base": "looks/m/",
-  "w": 695,
-  "h": 1296,
+  "w": 463,
+  "h": 864,
   "keys": [
    "bare",
    "st-hoodie",

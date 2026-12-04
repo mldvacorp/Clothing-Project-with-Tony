@@ -27,13 +27,6 @@
   "dept": "w",
   "slot": "bottom"
  },
- "tr-pinstripe-trousers": {
-  "file": "tr-pinstripe-trousers.png",
-  "category": "bottoms",
-  "photo": "model",
-  "dept": "w",
-  "slot": "bottom"
- },
  "tr-wrap-coat": {
   "file": "tr-wrap-coat.png",
   "category": "one-pieces",

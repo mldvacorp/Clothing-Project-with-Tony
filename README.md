@@ -23,6 +23,8 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 
 - 🧍 **About you**: choose women's or men's sizing, your body type (hourglass, pear, apple, rectangle, inverted triangle), build, body weight and preferred fit (snug, regular, loose). Sizes follow the chosen chart and fit preference, and "Estimate for me" fills in chest, waist and hips from height, weight, build and body type when you have no tape measure.
 
+- 🧍 **Models**: switch between a woman mannequin, a man mannequin and the original cartoon figure. All clothes fit all three.
+
 ## Body measuring and privacy
 
 - Photos are processed **only in the browser**, using [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) (pose and body outline). They are never uploaded or saved, and are deleted as soon as the measurements are made.

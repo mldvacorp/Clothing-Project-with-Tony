@@ -1,7 +1,7 @@
 const byId = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 const STORE = 'dressup.looks.v1';
 
-const DEFAULT = () => ({ skin: SKINS[1], worn: { hair: { id: 'hair-long', color: '#4a3226' } } });
+const DEFAULT = () => ({ figure: 'woman', skin: SKINS[1], worn: { hair: { id: 'hair-long', color: '#4a3226' } } });
 let state = DEFAULT();
 let activeTab = 0;
 let colorSlot = 'hair';
@@ -10,7 +10,7 @@ function render(look, uid = '', opts = {}) {
   const parts = [];
   const hair = look.worn.hair;
   if (hair && byId[hair.id].back) parts.push(byId[hair.id].back(hair.color));
-  parts.push(body(look.skin, !look.worn.dress));
+  parts.push(body(look.skin, !look.worn.dress, look.figure));
   for (const slot of LAYERS) {
     const w = look.worn[slot];
     if (w) parts.push(byId[w.id].draw(w.color));
@@ -23,7 +23,7 @@ function render(look, uid = '', opts = {}) {
       + `<g ${morphAttr(m)}><clipPath id="bd${uid}"><rect x="-200" y="${NECK}" width="700" height="700"/></clipPath><g clip-path="url(#bd${uid})">${svg}</g></g>`;
   }
   if (opts.overlay) svg += opts.overlay;
-  if (uid) svg = svg.replace(/stripeclip/g, 'stripeclip' + uid); // unique clip ids per <svg>
+  if (uid) svg = svg.replace(/stripeclip|mqg/g, (m) => m + uid); // unique clip ids per <svg>
   return svg;
 }
 
@@ -58,7 +58,7 @@ function randomize() {
   if (Math.random() < 0.3) put('dress'); else { put('top'); put('bottom'); }
   put('shoes');
   for (const [s, p] of [['outer', 0.35], ['hat', 0.3], ['glasses', 0.3], ['necklace', 0.4], ['bag', 0.35]]) if (Math.random() < p) put(s);
-  state = { skin: state.skin, worn };
+  state = { figure: state.figure, skin: state.skin, worn };
   update();
 }
 
@@ -193,7 +193,20 @@ function renderFit() {
   box.querySelectorAll('.recs li[data-slot]').forEach((li) => (li.onclick = () => { colorSlot = li.dataset.slot; update(); }));
 }
 
+const FIGURES = [['woman', 'Woman'], ['man', 'Man'], ['classic', 'Cartoon']];
+function renderFigurePick() {
+  $('figure-pick').innerHTML = '';
+  for (const [key, label] of FIGURES) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.className = (state.figure || 'classic') === key ? 'on' : '';
+    b.onclick = () => { state.figure = key; update(); };
+    $('figure-pick').appendChild(b);
+  }
+}
+
 function update() {
+  renderFigurePick();
   const opts = stageOpts();
   const sy = opts.morph?.sy || 1;
   const top = Math.min(0, Math.floor(FOOT_Y - FOOT_Y * sy - 10));
@@ -225,7 +238,7 @@ function downloadPNG() {
 }
 
 $('btn-random').onclick = randomize;
-$('btn-reset').onclick = () => { state = { skin: state.skin, worn: {} }; colorSlot = 'hair'; update(); };
+$('btn-reset').onclick = () => { state = { figure: state.figure, skin: state.skin, worn: {} }; colorSlot = 'hair'; update(); };
 $('btn-save').onclick = () => { const l = loadLooks(); l.unshift(structuredClone(state)); saveLooks(l.slice(0, 24)); renderLooks(); };
 $('btn-png').onclick = downloadPNG;
 $('btn-body').onclick = openBodyDialog;

@@ -10,6 +10,7 @@
   <header class="topbar">
     <h1>Dress Up Studio</h1>
     <div class="actions">
+      <button id="btn-body" class="primary" title="Your measurements">📏 My fit</button>
       <button id="btn-random" title="Random outfit">🎲 Randomize</button>
       <button id="btn-reset" title="Take everything off">↺ Reset</button>
       <button id="btn-save" title="Save this look">♡ Save look</button>
@@ -28,6 +29,10 @@
     </section>
 
     <aside class="side">
+      <div class="panel">
+        <h2>Size &amp; fit</h2>
+        <div id="fit"></div>
+      </div>
       <div class="panel">
         <h2>Skin tone</h2>
         <div id="skin" class="swatches"></div>
@@ -48,7 +53,69 @@
     </aside>
   </main>
 
+  <dialog id="body-dialog">
+    <button class="close icon" title="Close">✕</button>
+
+    <section class="step" data-step="intro">
+      <h2>Find your size</h2>
+      <p>Take two photos (front and side) and we work out your chest, waist, hips and leg length, then recommend a size for every item and show how it fits.</p>
+      <ul class="privacy">
+        <li>🔒 <b>Your photos never leave this device.</b> They are measured in your browser and deleted right after. Only the numbers are saved, on this device.</li>
+        <li>👕 <b>No need to undress.</b> Fitted clothes such as leggings and a tank top work well. Avoid baggy clothes.</li>
+        <li>✏️ You can check and edit every measurement, or skip the photos and type them in.</li>
+      </ul>
+      <label class="check"><input type="checkbox" id="c-age" /> I am 18 or older</label>
+      <label class="check"><input type="checkbox" id="c-photos" /> I agree to my photos being processed on this device to estimate my measurements</label>
+      <div class="row">
+        <button id="go-photos" class="primary">Measure from photos</button>
+        <button id="go-manual">Enter measurements myself</button>
+      </div>
+    </section>
+
+    <section class="step" data-step="photos" hidden>
+      <h2>Two quick photos</h2>
+      <ol class="tips">
+        <li>Wear fitted clothes. Tie long hair up and take off your shoes.</li>
+        <li>Use a plain wall and good light. Place the phone at waist height, 2–3 m away.</li>
+        <li>Your whole body must be visible, head to feet. Stand straight with your feet hip-width apart and your arms held a little away from your body.</li>
+      </ol>
+      <label class="field">Your height (cm) <input type="number" id="photo-height" min="100" max="230" placeholder="e.g. 168" /></label>
+      <div class="row photos">
+        <label class="drop">Front photo<input type="file" id="photo-front" accept="image/*" /></label>
+        <label class="drop">Side photo<input type="file" id="photo-side" accept="image/*" /></label>
+      </div>
+      <p id="photo-error" class="error"></p>
+      <div class="row">
+        <button id="measure" class="primary">Measure me</button>
+        <button id="back-intro">Back</button>
+      </div>
+    </section>
+
+    <section class="step" data-step="form" hidden>
+      <h2>Your measurements</h2>
+      <div id="previews" class="previews"></div>
+      <p id="form-note" class="muted"></p>
+      <label class="field">Units
+        <select id="unit"><option value="cm">cm</option><option value="in">inches</option></select>
+      </label>
+      <div class="grid">
+        <label class="field">Height <span><input type="number" id="m-height" step="0.1" /> <i class="unit-label">cm</i></span></label>
+        <label class="field">Chest / bust <span><input type="number" id="m-chest" step="0.1" /> <i class="unit-label">cm</i></span></label>
+        <label class="field">Waist <span><input type="number" id="m-waist" step="0.1" /> <i class="unit-label">cm</i></span></label>
+        <label class="field">Hips <span><input type="number" id="m-hips" step="0.1" /> <i class="unit-label">cm</i></span></label>
+        <label class="field">Inside leg <small>(optional)</small> <span><input type="number" id="m-inseam" step="0.1" /> <i class="unit-label">cm</i></span></label>
+        <label class="field">Foot length <small>(optional)</small> <span><input type="number" id="m-foot" step="0.1" /> <i class="unit-label">cm</i></span></label>
+      </div>
+      <div class="row">
+        <button id="save-body" class="primary">Save</button>
+        <button id="remeasure">Measure again</button>
+        <button id="delete-body" class="danger">Delete my measurements</button>
+      </div>
+    </section>
+  </dialog>
+
   <script src="items.js"></script>
+  <script src="body.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

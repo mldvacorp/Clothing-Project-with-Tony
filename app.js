@@ -6,7 +6,7 @@ let state = DEFAULT();
 let activeTab = 0;
 let colorSlot = 'hair';
 
-function render(look, uid = '') {
+function render(look, uid = '', opts = {}) {
   const parts = [];
   const hair = look.worn.hair;
   if (hair && byId[hair.id].back) parts.push(byId[hair.id].back(hair.color));
@@ -16,6 +16,13 @@ function render(look, uid = '') {
     if (w) parts.push(byId[w.id].draw(w.color));
   }
   let svg = parts.join('');
+  if (opts.morph) {
+    // Body widens with the measurements; the head only follows height. Split at the neck.
+    const m = opts.morph, NECK = 135;
+    svg = `<g ${morphAttr({ sx: 1, sy: m.sy })}><clipPath id="hd${uid}"><rect x="-200" y="-300" width="700" height="${300 + NECK}"/></clipPath><g clip-path="url(#hd${uid})">${svg}</g></g>`
+      + `<g ${morphAttr(m)}><clipPath id="bd${uid}"><rect x="-200" y="${NECK}" width="700" height="700"/></clipPath><g clip-path="url(#bd${uid})">${svg}</g></g>`;
+  }
+  if (opts.overlay) svg += opts.overlay;
   if (uid) svg = svg.replace(/stripeclip/g, 'stripeclip' + uid); // unique clip ids per <svg>
   return svg;
 }
@@ -151,21 +158,62 @@ function renderLooks() {
   });
 }
 
+// ---------- Size & fit ----------
+let shapeToBody = true;
+
+function stageOpts() {
+  const body = loadBody();
+  if (!body) return {};
+  const m = shapeToBody ? morph(body) : { sx: 1, sy: 1 };
+  // Show fit tags for the selected item, or the first worn item that has sizing.
+  const slot = state.worn[colorSlot] && recommend(state.worn[colorSlot].id, body)?.zones?.length ? colorSlot
+    : ['dress', 'top', 'bottom', 'outer'].find((s) => state.worn[s]);
+  const overlay = slot ? fitOverlay(recommend(state.worn[slot].id, body), m) : '';
+  return { morph: m, overlay };
+}
+
+function renderFit() {
+  const box = $('fit');
+  const body = loadBody();
+  if (!body) {
+    box.innerHTML = '<p class="fit-summary">Add your measurements to get your size in every item and see how it fits.</p><button class="fit-cta">📏 Find my size</button>';
+    box.querySelector('button').onclick = openBodyDialog;
+    return;
+  }
+  const rows = SLOTS.filter((s) => state.worn[s.key]).map((s) => ({ s, rec: recommend(state.worn[s.key].id, body) })).filter((r) => r.rec);
+  box.innerHTML = `<p class="fit-summary">${body.height} cm · chest ${body.chest} · waist ${body.waist} · hips ${body.hips} <button id="edit-body">Edit</button></p>
+    <label class="toggle"><input type="checkbox" id="shape" ${shapeToBody ? 'checked' : ''}/> Shape the avatar to my body</label>
+    <ul class="recs">${rows.length ? rows.map(({ s, rec }) => `<li data-slot="${s.key}" class="${colorSlot === s.key ? 'on' : ''}">
+      ${byId[state.worn[s.key].id].name}${rec.size ? `<span class="size">${rec.size}</span>` : ''}
+      ${rec.zones?.length ? `<div class="tags">${rec.zones.map((z) => `<span class="tag ${z.status}">${ZONE_LABEL[z.zone]} ${z.status}</span>`).join('')}</div>` : ''}
+      ${rec.note ? `<span class="note">${rec.note}</span>` : ''}</li>`).join('') : '<li class="muted">Put on some clothes to see your sizes.</li>'}</ul>`;
+  $('edit-body').onclick = openBodyDialog;
+  $('shape').onchange = (e) => { shapeToBody = e.target.checked; update(); };
+  box.querySelectorAll('.recs li[data-slot]').forEach((li) => (li.onclick = () => { colorSlot = li.dataset.slot; update(); }));
+}
+
 function update() {
-  $('figure').innerHTML = render(state, 'main');
+  const opts = stageOpts();
+  const sy = opts.morph?.sy || 1;
+  const top = Math.min(0, Math.floor(FOOT_Y - FOOT_Y * sy - 10));
+  $('figure').setAttribute('viewBox', `0 ${top} 300 ${600 - top}`);
+  $('figure').innerHTML = render(state, 'main', opts);
+  renderFit();
   markWorn();
   renderSwatches();
   renderWorn();
 }
 
 function downloadPNG() {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 600" width="600" height="1200">
+  const m = stageOpts().morph;
+  const top = Math.min(0, Math.floor(FOOT_Y - FOOT_Y * (m?.sy || 1) - 10));
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${top} 300 ${600 - top}" width="600" height="${Math.round((600 - top) * 2)}">
     <defs><radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f6e8ef"/><stop offset="1" stop-color="#eedbe5"/></radialGradient></defs>
-    <rect width="300" height="600" fill="url(#bg)"/>${render(state, 'png')}</svg>`;
+    <rect y="${top}" width="300" height="${600 - top}" fill="url(#bg)"/>${render(state, 'png', { morph: m })}</svg>`;
   const img = new Image();
   img.onload = () => {
     const cv = document.createElement('canvas');
-    cv.width = 600; cv.height = 1200;
+    cv.width = 600; cv.height = Math.round((600 - top) * 2);
     cv.getContext('2d').drawImage(img, 0, 0);
     const a = document.createElement('a');
     a.download = 'my-outfit.png';
@@ -179,6 +227,8 @@ $('btn-random').onclick = randomize;
 $('btn-reset').onclick = () => { state = { skin: state.skin, worn: {} }; colorSlot = 'hair'; update(); };
 $('btn-save').onclick = () => { const l = loadLooks(); l.unshift(structuredClone(state)); saveLooks(l.slice(0, 24)); renderLooks(); };
 $('btn-png').onclick = downloadPNG;
+$('btn-body').onclick = openBodyDialog;
+initBodyUI(update);
 $('custom-color').oninput = (e) => setColor(e.target.value);
 
 renderTabs();

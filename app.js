@@ -210,6 +210,11 @@ function renderOutfits() {
   pieceN = 0;
   const card = (html, title, onclick) => { const b = document.createElement('button'); b.className = 'item board-card'; b.innerHTML = html; b.title = title; b.onclick = onclick; box.appendChild(b); return b; };
   card('<div class="board add"><span>＋</span><small>Save what I\'m wearing</small></div>', 'Save the current outfit', () => { if (Object.keys(worn).length) saveCurrentLook(); else $('stage-caption').textContent = 'Put something on first, then save it as an outfit.'; });
+  // Every single piece for this budget and department comes first, then the outfits.
+  for (const p of CATALOG.filter((p) => (prefs.tier === 'all' || p.tier === prefs.tier) && inDept(p, myDept()))) {
+    const b = card(`<div class="board solo"><div class="col main"><div class="pc">${pieceHTML(p)}</div></div></div><span class="pname">${p.name}</span><span class="price">${money(priceOf(p))}</span>`, `Wear: ${p.name}`, () => { wear(p); renderOutfits(); });
+    if (worn[p.slot]?.pid === p.id) b.classList.add('on');
+  }
   loadLooks().forEach((look, i) => {
     if (!Object.keys(look.worn).some((s) => PRODUCT[look.worn[s].pid])) return;
     const b = card(`${boardHTML(look)}<span class="pname">My outfit</span><span class="price">${money(lookPrice(look.worn))}</span><span class="del" title="Delete">✕</span>`, 'Wear this outfit', () => wearLook(look));

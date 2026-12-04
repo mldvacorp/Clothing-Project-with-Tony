@@ -74,7 +74,7 @@ def subdivide(V,F):
             a=f[i]; NF.append([a,eidx[tuple(sorted((a,f[(i+1)%k])))],fo+fi,eidx[tuple(sorted((f[i-1],a)))]])
     return allV,NF
 
-def render(V,F,H=2000,W=1074,ss=2,ymin=None,ymax=None,color=(.93,.93,.94),head=None):
+def render(V,F,H=2000,W=1074,ss=2,ymin=None,ymax=None,color=(.80,.81,.83),head=None):
     Hs,Ws=H*ss,W*ss
     T=[]
     for f in F:
@@ -111,33 +111,43 @@ def render(V,F,H=2000,W=1074,ss=2,ymin=None,ymax=None,color=(.93,.93,.94),head=N
     N=nb/np.maximum(np.linalg.norm(nb,axis=2,keepdims=True),1e-9)
     N[...,2]=np.abs(N[...,2])  # we only see front faces
     def L(v): v=np.array(v,float); return v/np.linalg.norm(v)
-    key=L([-.45,.55,.7]); fill=L([.7,.15,.6]); top=L([0,1,.25]); view=np.array([0,0,1.])
-    def spec(l,p): h=L(l+view); return np.clip(N@h,0,1)**p
-    diff=.62+.26*np.clip(N@key,0,1)+.12*np.clip(N@fill,0,1)+.07*np.clip(N@top,0,1)
-    fres=(1-np.clip(N[...,2],0,1))**2.2
-    # ambient occlusion from the depth buffer: creases and overhangs get darker
-    d=np.where(mask,zb,np.nan); dz=np.where(mask,zb,zb[mask].max())
-    ao=np.zeros_like(dz)
-    for s,wg in ((6*ss,.5),(18*ss,.35),(45*ss,.25)):
-        ao+=wg*np.clip((dz-ndi.gaussian_filter(dz,s))/(.05*s/ss),0,1)
-    shade=diff*(1-.45*ao)-.22*fres
-    sp=.10*spec(key,60)+.05*spec(key,12)+.04*spec(fill,40)
-    img=np.clip(shade[...,None]*np.array(color)+sp[...,None],0,1)
-    # soft shadow on the floor
-    out=np.ones((Hs,Ws,3)); 
+    # Studio lighting: the body reflects large softboxes, like a lacquered fibreglass mannequin in a photo studio.
+    def box(Dv,d,wx,wy,soft=4):
+        d=L(d); up=np.array([0,1.,0]); rx=L(np.cross(up,d)); ry=np.cross(d,rx)
+        f=np.clip(Dv@d,1e-3,1); u=(Dv@rx)/f; v=(Dv@ry)/f
+        return np.exp(-(np.abs(u)/wx)**soft-(np.abs(v)/wy)**soft)*(Dv@d>0)
+    def env(Dv,rough=1.0):
+        e=.16+.10*np.clip(Dv[...,1],-1,1)
+        e=e+1.25*box(Dv,[-.75,.25,.6],.30*rough,.95*rough)+.75*box(Dv,[.85,.15,.5],.16*rough,.9*rough)+.9*box(Dv,[0,1,.35],.7*rough,.45*rough)+.35*box(Dv,[.1,.1,1],.9*rough,1.2*rough,2)
+        return e
+    Rv=2*N[...,2:3]*N-np.array([0,0,1.])
+    ndv=np.clip(N[...,2],0,1); fres=.045+.955*(1-ndv)**5
+    diffuse=.42+.30*np.clip(N@L([-.5,.45,.75]),0,1)+.14*np.clip(N@L([.7,.2,.6]),0,1)+.12*np.clip(N[...,1],0,1)+.10*ndv
+    dz=np.where(mask,zb,zb[mask].max()); ao=np.zeros_like(dz)
+    for s_,wg in ((6*ss,.5),(18*ss,.35),(45*ss,.25)):
+        ao+=wg*np.clip((dz-ndi.gaussian_filter(dz,s_))/(.05*s_/ss),0,1)
+    occ=1-.5*ao
+    spec=env(Rv)*(fres*1.0+.035)+env(Rv,2.2)*.05
+    img=np.clip((diffuse*occ)[...,None]*np.array(color)+(spec*(.5+.5*occ))[...,None],0,1)
+    img=img**(1/1.08)
+    out=np.ones((Hs,Ws,3))
+    # soft contact shadow on the floor under the feet
+    ys=np.where(mask.any(1))[0]; yb=ys.max(); band=mask[yb-int(.035*Hs):yb+1].any(0).astype(float)
+    sh=np.zeros((Hs,Ws)); y0=max(yb-int(.012*Hs),0); sh[y0:min(yb+int(.006*Hs),Hs)]=band
+    sh=ndi.gaussian_filter(sh,[.006*Hs,.02*Ws]); out*=(1-.30*np.clip(sh/max(sh.max(),1e-6),0,1))[...,None]
     a=ndi.gaussian_filter(mask.astype(float),.7)
     out=out*(1-a[...,None])+img*a[...,None]
     im=Image.fromarray((out*255).astype(np.uint8)).resize((W,H),Image.LANCZOS)
     return im
-FAT_F={'bodyshapes/bodyshapes-elvs-fem-apple':.7,'stomach/stomach-tone-decr':1,'stomach/stomach-pregnant-incr':.22,'neck/neck-double-incr':.8,
-       'measure/measure-upperarm-circ-incr':.6,'measure/measure-thigh-circ-incr':.4,'measure/measure-waist-circ-incr':.6,'pelvis/pelvis-tone-decr':1}
-FAT_M={'bodyshapes/bodyshapes-elvs-man-apple':.8,'stomach/stomach-tone-decr':1,'stomach/stomach-pregnant-incr':.30,'neck/neck-double-incr':.8,
-       'measure/measure-upperarm-circ-incr':.5,'measure/measure-thigh-circ-incr':.4,'measure/measure-waist-circ-incr':.7,'pelvis/pelvis-tone-decr':1}
-# weight, muscle, share of the heavy-body extras, how far the arms are lowered
-BODIES={'slim':(.10,.38,0,17),'lean':(.30,.45,0,17),'regular':(.5,.5,0,16),'full':(1.0,.38,.45,13),'plus':(1.55,.3,1.0,11)}
+M_='measure/measure-'
+SOFT={'stomach/stomach-tone-decr':.8,'neck/neck-double-incr':.5,M_+'upperarm-circ-incr':.5,M_+'thigh-circ-incr':.4,M_+'waist-circ-incr':.8,M_+'hips-circ-incr':.6,M_+'bust-circ-incr':.4}
+THIN={M_+'waist-circ-decr':.5,M_+'thigh-circ-decr':.4,M_+'upperarm-circ-decr':.4,M_+'hips-circ-decr':.3}
+FAT_F=FAT_M=SOFT
+# weight, muscle, share of the heavy-body (or, negative, thin-body) extras, how far the arms are lowered
+BODIES={'slim':(.0,.42,-1.0,22),'lean':(.27,.48,-.4,22),'regular':(.5,.5,0,21),'full':(1.05,.35,.5,19),'plus':(1.75,.3,1.0,16)}
 def build(sex,body):
     wgt,mus,ex,arm=BODIES[body]
-    V,F,J=shape(sex,wgt,mus,{k:v*ex for k,v in (FAT_F if sex=='female' else FAT_M).items()} if ex else None)
+    V,F,J=shape(sex,wgt,mus,{k:v*abs(ex) for k,v in (SOFT if ex>0 else THIN).items()} if ex else None)
     used=np.array(sorted({i for f in F for i in f}))
     V=pose_arms(V,J,arm)
     # mannequin finish: smooth away small anatomical detail, but keep fingers and toes crisp

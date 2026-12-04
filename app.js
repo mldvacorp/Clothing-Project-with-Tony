@@ -300,22 +300,60 @@ function renderLooks() {
 function renderViewToggle() {
   const box = $('view-toggle');
   box.hidden = !(MY_PHOTO && loadBody());
+  const ai = !!tryOnPicture(worn);
   box.querySelectorAll('button').forEach((b) => {
-    b.className = prefs.view === b.dataset.v ? 'on' : '';
-    b.onclick = () => { prefs.view = b.dataset.v; savePrefs(); update(); renderLooks(); };
+    if (b.dataset.v === 'ai') {
+      b.hidden = !TRYON.enabled;
+      b.className = ai ? 'on' : '';
+      b.disabled = TRYON.busy;
+      b.onclick = startTryOn;
+      return;
+    }
+    b.className = !ai && prefs.view === b.dataset.v ? 'on' : '';
+    b.onclick = () => { TRYON.show = false; prefs.view = b.dataset.v; savePrefs(); update(); renderLooks(); };
   });
+}
+
+async function startTryOn() {
+  const say = (t) => ($('stage-caption').textContent = t);
+  if (!tryOnPieces(worn).length) return say('AI try-on needs an item with a real product photo. Put on a top, bottom, dress or jacket from a real brand.');
+  TRYON.show = true;
+  if (tryOnPicture(worn)) return update();
+  if (!(await askTryOnConsent())) { TRYON.show = false; return; }
+  const look = structuredClone(worn);
+  TRYON.busy = true;
+  renderViewToggle();
+  try {
+    await runTryOn(look, say);
+    const skipped = Object.keys(look).filter((s) => !tryOnPieces(look).some((x) => x.slot === s)).length;
+    say(`AI picture${TRYON.test ? ' (test mode: no real try-on)' : ''}.${skipped ? ' Shoes, accessories and items without a product photo are not in it.' : ''}`);
+  } catch (e) {
+    TRYON.show = false;
+    say(e.message);
+  } finally {
+    TRYON.busy = false;
+    update();
+  }
 }
 
 function update() {
   renderViewToggle();
-  const { svg, B } = renderFigure(currentLook(), 'main', { photo: true });
-  $('figure').setAttribute('viewBox', figureViewBox(B));
-  $('figure').innerHTML = svg;
+  const pic = tryOnPicture(worn);
+  if (pic) {
+    $('figure').setAttribute('viewBox', '0 0 300 560');
+    $('figure').innerHTML = `<image href="${pic}" x="0" y="0" width="300" height="560" preserveAspectRatio="xMidYMid meet"/>`;
+  } else {
+    const { svg, B } = renderFigure(currentLook(), 'main', { photo: true });
+    $('figure').setAttribute('viewBox', figureViewBox(B));
+    $('figure').innerHTML = svg;
+  }
   renderFit();
   renderWorn();
 }
 
 function downloadPNG() {
+  const pic = tryOnPicture(worn);
+  if (pic) { const a = document.createElement('a'); a.href = pic; a.download = 'my-ai-try-on.jpg'; a.target = '_blank'; a.rel = 'noopener'; a.click(); return; }
   const { svg, B } = renderFigure(currentLook(), 'png', { photo: true });
   const vb = figureViewBox(B).split(' ').map(Number);
   const W = 800, H = Math.round((W * vb[3]) / vb[2]);
@@ -350,3 +388,4 @@ renderTrends();
 renderLooks();
 update();
 loadPhoto().then((p) => { if (p) { update(); renderLooks(); renderItems(); } });
+initTryOn().then(() => renderViewToggle());

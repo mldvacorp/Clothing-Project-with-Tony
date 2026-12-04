@@ -28,7 +28,7 @@
     </section>
 
     <section class="stage">
-      <div id="view-toggle" class="view-toggle" hidden><button data-v="photo">My photo</button><button data-v="model">Model</button></div>
+      <div id="view-toggle" class="view-toggle" hidden><button data-v="photo">My photo</button><button data-v="model">Model</button><button data-v="ai" hidden title="See the real product photos on your photo">✨ AI try-on</button></div>
       <svg id="figure" xmlns="http://www.w3.org/2000/svg"></svg>
       <div id="stage-caption" class="stage-caption"></div>
     </section>
@@ -60,7 +60,7 @@
       <h2>Find your size</h2>
       <p>Take two photos (front and side) and we work out your chest, waist, hips and leg length. Your avatar takes your real shape, and every item shows your size and how it fits you.</p>
       <ul class="privacy">
-        <li>🔒 <b>Your photos never leave this device.</b> They are measured in your browser. If you choose to see clothes on your own photo, a cut-out of it is kept on this device only, and you can delete it at any time. Otherwise the photos are deleted right after measuring.</li>
+        <li>🔒 <b>Your photos stay on this device.</b> They are measured in your browser. The one exception is AI try-on, which asks you first each time it needs to send your photo. If you choose to see clothes on your own photo, a cut-out of it is kept on this device only, and you can delete it at any time. Otherwise the photos are deleted right after measuring.</li>
         <li>👕 <b>No need to undress.</b> Fitted clothes such as leggings and a tank top work well. Avoid baggy clothes.</li>
         <li>✏️ You can check and edit every measurement, or skip the photos and type them in.</li>
       </ul>
@@ -122,6 +122,21 @@
     </section>
   </dialog>
 
+  <dialog id="tryon-dialog" class="body-dialog">
+    <h2>AI try-on sends your photo off this device</h2>
+    <p>To put the real product photo on you, your photo and the product photo are sent through our server to <b class="tryon-provider"></b>, an AI try-on service, which creates the picture and sends it back.</p>
+    <ul class="privacy">
+      <li>📤 This is the only feature where your photo leaves your device. Measuring and the other views stay on your device.</li>
+      <li>👕 We suggest using a photo in fitted clothes, not underwear, for this.</li>
+      <li>🖼 The picture is AI-made: it shows how the item looks on you, not exactly how a size fits. Use the size advice for fit.</li>
+      <li>🗑 Our server does not keep your photo. <span class="tryon-provider"></span> handles it under its own privacy policy.</li>
+    </ul>
+    <div class="row">
+      <button id="tryon-agree" class="primary">I agree, create my picture</button>
+      <button id="tryon-cancel">Cancel</button>
+    </div>
+  </dialog>
+
   <script src="figure.js"></script>
   <script src="garments.js"></script>
   <script src="data/products.js"></script>
@@ -130,6 +145,7 @@
   <script src="trends.js"></script>
   <script src="photo-body.js"></script>
   <script src="body.js"></script>
+  <script src="tryon.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

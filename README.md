@@ -51,6 +51,13 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 - `catalog-tools/sample-feed.csv` is a small example feed with a made-up brand.
 - **Getting feeds:** only use feeds you are licensed to use. Retailers publish them through affiliate networks, brand partnerships or licensed product-data providers. Zara has no public product feed; its creator programme is at ambassadors.zara.com. Copying a retailer's site (scraping) is usually against its terms.
 
+### 6. AI virtual try-on with real product photos (`tryon.js`, `tryon-server/`)
+- With a saved photo and an item that has a real product photo, the **✨ AI try-on** button on the stage creates a picture of the subscriber wearing the actual product. Tops, bottoms, dresses and jackets are put on one at a time, each result feeding the next. Shoes and accessories are not in the picture.
+- The browser can't hold the provider's API key, so `tryon-server/server.mjs` (plain Node, no packages) serves the app and relays try-on requests. It keeps photos in memory only, never logs them, limits requests per hour, and serves only the app's own files.
+- Run: `TRYON_PROVIDER=fashn FASHN_API_KEY=... node tryon-server/server.mjs`, then open http://localhost:8787. Test without a provider: `TRYON_PROVIDER=mock node tryon-server/server.mjs` (returns the photo unchanged).
+- Providers live in `tryon-server/providers.mjs`. The FASHN connection was written without access to its docs and **has not been run against the live service**: check the field names and status path against docs.fashn.ai first (each can be overridden with an environment variable). Another provider is one more `start` / `status` pair.
+- **Consent:** this is the only feature where the photo leaves the device. The app asks first, names the provider, and suggests a photo in fitted clothes. Before launch, sign a data-processing agreement with the provider and put its name and retention terms in your privacy policy.
+
 ## Going to production
 
 - **Real products:** connect retailer and affiliate feeds instead of `catalog.js`. Many designer and mid-range retailers offer feeds through affiliate networks (e.g. Rakuten, CJ, Impact); Walmart has an affiliate API; Burlington sells partly online. **Ross is in-store only**, so it can't be linked online. Map each product to a garment template (`g`) and tags. That part can also be automated with Claude.
@@ -59,7 +66,7 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 
 ## Privacy
 
-- Photos are processed **only in the browser** and are never uploaded. If the subscriber chooses *Use my front photo as my model*, a cut-out of it is kept **on this device only** (IndexedDB); "Delete my photo" (Me tab) or "Delete my measurements" removes it. Otherwise photos are discarded after measuring. Measurements are kept in `localStorage`.
+- Photos are measured and shown **only in the browser**. The one exception is AI try-on (section 6), which sends the photo to the try-on provider after the subscriber agrees. If the subscriber chooses *Use my front photo as my model*, a cut-out of it is kept **on this device only** (IndexedDB); "Delete my photo" (Me tab) or "Delete my measurements" removes it. Otherwise photos are discarded after measuring. Measurements are kept in `localStorage`.
 - Users must confirm they are 18+ and give consent before the photo step. Fitted clothes are enough; underwear is not required.
 - Let users **choose** their budget tier. Never label people by income.
 
@@ -74,6 +81,7 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 | `trends.js` | Trend scoring, trend looks, size recommendation |
 | `body.js` | Measurement dialog and on-device photo measuring |
 | `catalog-tools/` | Feed importer, brand tiers and size charts, sample feed |
+| `tryon.js`, `tryon-server/` | AI try-on client, relay server and provider connections |
 | `photo-body.js` | Photo cut-out, saved on the device, and the body geometry that lets clothes follow the photo |
 | `app.js` | App state and UI |
 | `data/trends.json` (`.js`) | Current trends, written by the trend engine |

@@ -8,7 +8,14 @@ the model's README (github.com/fashn-AI/fashn-vton-1.5).
 - A PC with an **Nvidia graphics card** (RTX 30-series or newer recommended; the model is about 2 GB).
 - Python 3.10, 3.11 or 3.12, Git, and current Nvidia drivers.
 
-## Setup (once), from the repository root
+## Quickest: one command (Windows)
+From the repository root, in PowerShell:
+```
+powershell -ExecutionPolicy Bypass -File studio-tools\local-tryon\run.ps1
+```
+It checks Git, Python and the Nvidia driver, installs everything, generates the pictures and offers to upload them.
+
+## Manual setup, from the repository root
 ```
 git clone https://github.com/fashn-AI/fashn-vton-1.5.git
 cd fashn-vton-1.5

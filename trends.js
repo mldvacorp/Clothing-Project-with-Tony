@@ -71,8 +71,8 @@ function fitReport(p, sizeIdx, body) {
 }
 
 // ---------- Trend looks ----------
-function buildLook(trend, tier, body) {
-  const pool = CATALOG.filter((p) => tier === 'all' || p.tier === tier);
+function buildLook(trend, tier, body, dept = 'w') {
+  const pool = CATALOG.filter((p) => (tier === 'all' || p.tier === tier) && inDept(p, dept));
   const best = (slot, min = 0) => {
     const c = pool.filter((p) => p.slot === slot).map((p) => ({ p, s: trendScore(p, trend) })).sort((a, b) => b.s - a.s || priceOf(a.p) - priceOf(b.p));
     if (c.length && c[0].s >= min && c[0].s > 0) return c[0];

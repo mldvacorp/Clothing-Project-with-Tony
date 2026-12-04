@@ -5,14 +5,16 @@ const $ = (id) => document.getElementById(id);
 const SKINS = ['#f6dcc9', '#efc9a8', '#e0ad85', '#c98e62', '#a8714a', '#8a5636', '#6b3f27', '#4a2a1a'];
 const HAIR_COLORS = ['#120c0a', '#2a1d18', '#4a3226', '#6b4630', '#a5713f', '#d6b06e', '#b5523b', '#8c8c8c', '#6b3fa0'];
 
-const prefs = Object.assign({ tier: 'all', view: 'photo', skin: SKINS[1], hair: { style: 'long', color: '#4a3226' } }, JSON.parse(localStorage.getItem(PREFS) || '{}'));
+const prefs = Object.assign({ tier: 'all', dept: null, view: 'photo', skin: SKINS[1], hair: { style: 'long', color: '#4a3226' } }, JSON.parse(localStorage.getItem(PREFS) || '{}'));
 const savePrefs = () => localStorage.setItem(PREFS, JSON.stringify(prefs));
 
 let worn = {};          // slot -> { pid, size }
 let activeTab = 0;
 let selectedSlot = null;
 
-const myBody = () => loadBody() || DEFAULT_BODY;
+const myBody = () => loadBody() || (myDept() === 'm' ? DEFAULT_BODY_M : DEFAULT_BODY);
+// Women's or men's clothes: the shopper's own choice, else from the body they entered.
+function myDept() { return prefs.dept || (loadBody()?.sex === 'm' ? 'm' : 'w'); }
 
 // ---------- Rendering ----------
 const BOOTS = (p) => p.g.style && p.g.style.startsWith('boot');
@@ -86,7 +88,9 @@ function cropFor(B, p) {
   return `${r1(CX - w / 2)} ${r1(y0)} ${r1(w)} ${r1(h)}`;
 }
 
-const currentLook = () => ({ worn, skin: prefs.skin, hair: prefs.hair });
+// Until the shopper picks a hairstyle, the men's model gets a short cut.
+const myHair = () => (prefs.hairChosen || myBody().sex !== 'm' ? prefs.hair : { ...prefs.hair, style: 'pixie' });
+const currentLook = () => ({ worn, skin: prefs.skin, hair: myHair() });
 
 // ---------- Wardrobe ----------
 const TABS = [
@@ -94,7 +98,7 @@ const TABS = [
   { label: '% Offers', filter: (p) => p.sale },
   { label: 'Tops', filter: (p) => p.slot === 'top' },
   { label: 'Bottoms', filter: (p) => p.slot === 'bottom' },
-  { label: 'Dresses', filter: (p) => p.slot === 'dress' },
+  { label: 'Dresses', filter: (p) => p.slot === 'dress', dept: 'w' },
   { label: 'Outerwear', filter: (p) => p.slot === 'outer' },
   { label: 'Shoes', filter: (p) => p.slot === 'shoes' },
   { label: 'Accessories', filter: (p) => ['bag', 'belt', 'hat', 'glasses', 'jewelry'].includes(p.slot) },
@@ -113,9 +117,21 @@ function renderTiers() {
   }
 }
 
+function renderDept() {
+  $('dept').querySelectorAll('button').forEach((b) => {
+    b.className = myDept() === b.dataset.d ? 'on' : '';
+    b.onclick = () => {
+      prefs.dept = b.dataset.d; savePrefs();
+      if (TABS[activeTab].dept && TABS[activeTab].dept !== myDept()) activeTab = 0;
+      renderDept(); renderTabs(); renderItems(); renderTrends(); update();
+    };
+  });
+}
+
 function renderTabs() {
   $('tabs').innerHTML = '';
   TABS.forEach((t, i) => {
+    if (t.dept && t.dept !== myDept()) return;
     const b = document.createElement('button');
     b.textContent = t.label;
     b.className = i === activeTab ? 'active' : '';
@@ -131,7 +147,7 @@ function renderItems() {
   if (tab.me) return renderMe(box);
   const body = myBody();
   const q = $('search').value.trim().toLowerCase();
-  let list = CATALOG.filter((p) => (prefs.tier === 'all' || p.tier === prefs.tier) && tab.filter(p)
+  let list = CATALOG.filter((p) => (prefs.tier === 'all' || p.tier === prefs.tier) && inDept(p, myDept()) && tab.filter(p)
     && (!q || `${p.brand} ${p.retailer || ''} ${p.name}`.toLowerCase().includes(q)));
   if (tab.sort === 'trend') list = list.map((p) => ({ p, s: totalTrendScore(p) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.p);
   if (!list.length) box.innerHTML = '<p class="muted">Nothing here for this budget yet.</p>';
@@ -160,10 +176,10 @@ function renderMe(box) {
   hairGrid.className = 'items';
   for (const [k, v] of Object.entries(HAIR_STYLES)) {
     const b = document.createElement('button');
-    b.className = 'item' + (prefs.hair.style === k ? ' on' : '');
+    b.className = 'item' + (myHair().style === k ? ' on' : '');
     const { svg, B } = renderFigure({ worn: {}, skin: prefs.skin, hair: { style: k, color: prefs.hair.color } }, 'h' + k);
     b.innerHTML = `<svg viewBox="${r1(CX - B.cm(22))} ${r1(B.L.top - B.cm(8))} ${r1(B.cm(44))} ${r1(B.cm(44))}">${svg}</svg><span class="pname">${v.name}</span>`;
-    b.onclick = () => { prefs.hair.style = k; savePrefs(); update(); renderItems(); };
+    b.onclick = () => { prefs.hair.style = k; prefs.hairChosen = true; savePrefs(); update(); renderItems(); };
     hairGrid.appendChild(b);
   }
   group('Hair style', hairGrid);
@@ -257,7 +273,7 @@ function renderTrends() {
   const body = myBody();
   const tier = prefs.tier;
   box.innerHTML = `<p class="trends-summary">${T.summary}</p>` + T.trends.map((t, i) => {
-    const prices = ['luxury', 'mid', 'value'].map((k) => `${TIERS[k].name} ${money(lookPrice(buildLook(t, k, body)))}`).join(' · ');
+    const prices = ['luxury', 'mid', 'value'].map((k) => `${TIERS[k].name} ${money(lookPrice(buildLook(t, k, body, myDept())))}`).join(' · ');
     return `<div class="trend"><div class="row1"><b>${t.name}</b><span class="mom">${t.momentum}</span><button data-i="${i}">Wear it</button></div>
       <div class="desc"><span class="dots">${(t.colors || []).map((c) => `<i title="${c.name}" style="background:${c.hex}"></i>`).join('')}</span> ${t.cities.join(', ')}. ${t.description}</div>
       <div class="prices">Get the look: ${prices}</div>
@@ -268,7 +284,7 @@ function renderTrends() {
 }
 
 function styleWithTrend(t) {
-  worn = buildLook(t, prefs.tier, myBody());
+  worn = buildLook(t, prefs.tier, myBody(), myDept());
   $('stage-caption').textContent = `✨ ${t.name}${prefs.tier !== 'all' ? ` · ${TIERS[prefs.tier].name}` : ''} · ${money(lookPrice(worn))}`;
   update();
   renderItems();
@@ -377,11 +393,12 @@ $('btn-reset').onclick = () => { worn = {}; $('stage-caption').textContent = '';
 $('btn-save').onclick = () => { const l = loadLooks(); l.unshift(structuredClone(currentLook())); saveLooks(l.slice(0, 24)); renderLooks(); };
 $('btn-png').onclick = downloadPNG;
 $('btn-body').onclick = openBodyDialog;
-initBodyUI(() => { if (MY_PHOTO) prefs.view = 'photo'; update(); renderItems(); renderTrends(); renderLooks(); });
+initBodyUI(() => { if (MY_PHOTO) prefs.view = 'photo'; prefs.dept = null; savePrefs(); if (TABS[activeTab].dept && TABS[activeTab].dept !== myDept()) activeTab = 0; renderDept(); renderTabs(); update(); renderItems(); renderTrends(); renderLooks(); });
 
 const realCount = (window.REAL_PRODUCTS || []).length;
 if (realCount) $('catalog-note').textContent = `${realCount} real products from retailer feeds, plus demo items (made-up brands).`;
 renderTiers();
+renderDept();
 renderTabs();
 renderItems();
 renderTrends();

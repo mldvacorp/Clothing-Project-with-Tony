@@ -190,6 +190,7 @@ for (const r of groups.values()) {
     tier: tierOf(r.brand, sale ?? price), brand: r.brand, retailer, name: r.title, price, sale: sale && sale < price ? sale : null,
     g, color: color.hex, tags: tagsOf(text, g, color.key), slot: SLOT_OF[g.kind],
     link: r.link, image: r.image_link || null, gender: r.gender || null, sizes,
+    dept: /^(male|men)/i.test(r.gender || '') ? 'm' : /unisex/i.test(r.gender || '') ? 'u' : 'w',
     chart: ['top', 'pants', 'skirt', 'dress', 'outer'].includes(g.kind) ? chartOf(r.brand, r.gender, sizes) : null,
   });
 }

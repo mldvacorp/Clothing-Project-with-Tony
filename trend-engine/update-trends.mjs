@@ -53,7 +53,7 @@ async function research(previous) {
 
 Research the most recent womenswear and menswear shows at Paris, Milan, New York and London fashion weeks (the latest main season, plus any resort, pre-fall or couture shows since), and how those trends are reaching shoppers and retail. Prefer runway reviews and trend reports from established fashion publications and retailers.
 
-Write research notes covering the 8 to 12 most important trends. For each one, give its name, the cities and designers it appeared at, the key colours (with approximate hex values), the key pieces and silhouettes, whether it is emerging, rising, at its peak or fading, and how it translates to each budget. Cite the URL of every source you used next to the claim it supports. Only include trends the coverage supports.
+Write research notes covering the 8 to 12 most important trends. Cover womenswear and menswear: where a trend shows in both, say how each wears it. For each one, give its name, the cities and designers it appeared at, the key colours (with approximate hex values), the key pieces and silhouettes, whether it is emerging, rising, at its peak or fading, and how it translates to each budget. Cite the URL of every source you used next to the claim it supports. Only include trends the coverage supports.
 
 ${previous ? `For continuity, here are the trends from the last run (${previous.generatedAt}). Keep any that are still current, update their momentum, and drop ones the coverage no longer supports:\n${previous.trends.map((t) => `- ${t.name} (${t.momentum})`).join('\n')}` : ''}`;
 

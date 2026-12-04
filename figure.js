@@ -51,6 +51,7 @@ function shade(hex, amt) {
 function frontWidth(circ, k) { return (2 * circ) / (Math.PI * Math.sqrt(2 * (1 + 1 / (k * k)))); }
 
 const DEFAULT_BODY = { sex: 'f', height: 168, chest: 88, waist: 70, hips: 96 };
+const DEFAULT_BODY_M = { sex: 'm', height: 178, chest: 98, waist: 84, hips: 98 };
 
 function buildBody(meas) {
   const m = { ...DEFAULT_BODY, ...(meas || {}) };
@@ -244,6 +245,7 @@ function drawBaseLayer(B, uid) {
   const BR = briefs.map(([x, y]) => [2 * CX - x, y]).reverse();
   const brPath = M(briefs[0]) + curveThrough(briefs) + Lto(legOpen) + ` Q${r1(CX - cm(4))},${r1(L.crotch - cm(1))} ${CX},${r1(L.crotch + cm(1.5))}`
     + ` Q${r1(CX + cm(4))},${r1(L.crotch - cm(1))} ${r1(2 * CX - legOpen[0])},${r1(legOpen[1])}` + Lto(BR[0]) + curveThrough(BR) + ' Z';
+  if (B.sex === 'm') return `<g><path d="${brPath}" fill="${c}" stroke="${e}" stroke-width=".8"/></g>`;
   return `<g><path d="${braPath}" fill="${c}" stroke="${e}" stroke-width=".8"/><path d="${braPath}" fill="url(#${uid}sh)" opacity=".6"/>
     ${[-1, 1].map((s) => `<path d="M${r1(CX + s * B.half(top) * 0.6)},${r1(top + cm(1))} L${r1(CX + s * (cm(B.widths.neckW / 2) + cm(3)))},${r1(lerp(L.neck, L.shoulder, 0.6))}" stroke="${e}" stroke-width="1.6"/>`).join('')}
     <path d="${brPath}" fill="${c}" stroke="${e}" stroke-width=".8"/></g>`;
@@ -274,11 +276,12 @@ function drawHeadAndNeck(B, skin, uid, eyeColor = '#4b3621') {
     return `<path d="M${r1(x - ew)},${r1(ey)} Q${r1(x)},${r1(ey - eh * 1.5)} ${r1(x + ew)},${r1(ey)} Q${r1(x)},${r1(ey + eh * 1.1)} ${r1(x - ew)},${r1(ey)} Z" fill="#fbf8f4"/>
       <circle cx="${r1(x)}" cy="${r1(ey - eh * 0.05)}" r="${r1(eh * 0.95)}" fill="${eyeColor}"/><circle cx="${r1(x)}" cy="${r1(ey - eh * 0.05)}" r="${r1(eh * 0.45)}" fill="#1a1412"/>
       <circle cx="${r1(x + eh * 0.3)}" cy="${r1(ey - eh * 0.4)}" r="${r1(eh * 0.22)}" fill="#fff" opacity=".9"/>
-      <path d="M${r1(x - ew * 1.05)},${r1(ey + 0.2)} Q${r1(x)},${r1(ey - eh * 1.6)} ${r1(x + ew * 1.1)},${r1(ey - 0.3)}" stroke="#2a1d18" stroke-width="${r1(eh * 0.38)}" fill="none" stroke-linecap="round"/>
+      <path d="M${r1(x - ew * 1.05)},${r1(ey + 0.2)} Q${r1(x)},${r1(ey - eh * 1.6)} ${r1(x + ew * 1.1)},${r1(ey - 0.3)}" stroke="#2a1d18" stroke-width="${r1(eh * (B.sex === 'm' ? 0.2 : 0.38))}" fill="none" stroke-linecap="round"/>
       <path d="M${r1(x - ew * 0.95)},${r1(ey - eh * 2.6)} Q${r1(x - ew * 0.1)},${r1(ey - eh * 3.6)} ${r1(x + ew * 1.1)},${r1(ey - eh * 2.7)}" stroke="${shade(skin, -0.62)}" stroke-width="${r1(eh * 0.55)}" fill="none" stroke-linecap="round"/>`;
   };
   const ny = T + H * 0.7, my = T + H * 0.82, mw = w * 0.17;
-  const lip = mix(skin, '#b8566a', 0.45), lipDark = mix(skin, '#6e2a35', 0.6);
+  const male = B.sex === 'm';
+  const lip = mix(skin, '#b8566a', male ? 0.2 : 0.45), lipDark = mix(skin, '#6e2a35', 0.6);
   const ear = (s) => `<path d="M${r1(cx + s * w * 0.49)},${r1(ey - H * 0.04)} C${r1(cx + s * w * 0.6)},${r1(ey - H * 0.08)} ${r1(cx + s * w * 0.6)},${r1(ey + H * 0.14)} ${r1(cx + s * w * 0.47)},${r1(ey + H * 0.16)} Z" fill="${skin}" stroke="${edge}" stroke-width=".8"/>`;
   return `<path d="${neck}" fill="${skin}"/><path d="${neck}" fill="url(#${uid}sh)"/>
     <path d="M${r1(cx - nw * 0.7)},${r1(T + H * 0.95)} Q${r1(cx)},${r1(T + H * 1.06)} ${r1(cx + nw * 0.7)},${r1(T + H * 0.95)}" stroke="${edge}" stroke-opacity=".35" fill="none"/>
@@ -291,13 +294,13 @@ function drawHeadAndNeck(B, skin, uid, eyeColor = '#4b3621') {
     <path d="M${r1(cx - mw)},${r1(my)} Q${r1(cx - mw * 0.4)},${r1(my - H * 0.035)} ${r1(cx)},${r1(my - H * 0.015)} Q${r1(cx + mw * 0.4)},${r1(my - H * 0.035)} ${r1(cx + mw)},${r1(my)} Z" fill="${lip}"/>
     <path d="M${r1(cx - mw)},${r1(my)} Q${r1(cx)},${r1(my + H * 0.055)} ${r1(cx + mw)},${r1(my)} Z" fill="${shade(lip, 0.08)}"/>
     <path d="M${r1(cx - mw)},${r1(my)} Q${r1(cx)},${r1(my + H * 0.008)} ${r1(cx + mw)},${r1(my)}" stroke="${lipDark}" fill="none" stroke-width=".9"/>
-    <ellipse cx="${r1(cx - w * 0.28)}" cy="${r1(T + H * 0.66)}" rx="${r1(w * 0.09)}" ry="${r1(w * 0.05)}" fill="#e0707a" opacity=".12"/>
-    <ellipse cx="${r1(cx + w * 0.28)}" cy="${r1(T + H * 0.66)}" rx="${r1(w * 0.09)}" ry="${r1(w * 0.05)}" fill="#e0707a" opacity=".12"/>`;
+    ${male ? '' : `<ellipse cx="${r1(cx - w * 0.28)}" cy="${r1(T + H * 0.66)}" rx="${r1(w * 0.09)}" ry="${r1(w * 0.05)}" fill="#e0707a" opacity=".12"/>
+    <ellipse cx="${r1(cx + w * 0.28)}" cy="${r1(T + H * 0.66)}" rx="${r1(w * 0.09)}" ry="${r1(w * 0.05)}" fill="#e0707a" opacity=".12"/>`}`;
 }
 
 // ---------- Hair (drawn relative to the head) ----------
 const HAIR_STYLES = {
-  long: { name: 'Long', back: true }, bob: { name: 'Bob', back: true }, pixie: { name: 'Pixie / short' },
+  long: { name: 'Long', back: true }, bob: { name: 'Bob', back: true }, pixie: { name: 'Short' },
   bun: { name: 'Top bun' }, pony: { name: 'Ponytail', back: true }, curly: { name: 'Curly', back: true },
 };
 function drawHair(B, style, color, uid, layer) {

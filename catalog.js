@@ -2,9 +2,9 @@
 // In production this comes from retailer and affiliate product feeds (see README).
 
 const TIERS = {
-  luxury: { name: 'Luxury', blurb: 'Designer houses from Paris, Milan, New York and London', sizes: ['IT 38', 'IT 40', 'IT 42', 'IT 44', 'IT 46', 'IT 48'] },
-  mid: { name: 'Mid-range', blurb: 'Premium high-street and contemporary labels', sizes: ['US 2', 'US 4-6', 'US 8-10', 'US 12-14', 'US 16', 'US 18'] },
-  value: { name: 'Value', blurb: 'Big-box and off-price stores', sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'] },
+  luxury: { name: 'Luxury', blurb: 'Designer houses from Paris, Milan, New York and London', sizes: ['IT 38', 'IT 40', 'IT 42', 'IT 44', 'IT 46', 'IT 48'], sizesM: ['IT 44', 'IT 46', 'IT 48', 'IT 50', 'IT 52', 'IT 54'] },
+  mid: { name: 'Mid-range', blurb: 'Premium high-street and contemporary labels', sizes: ['US 2', 'US 4-6', 'US 8-10', 'US 12-14', 'US 16', 'US 18'], sizesM: ['XS', 'S', 'M', 'L', 'XL', 'XXL'] },
+  value: { name: 'Value', blurb: 'Big-box and off-price stores', sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'], sizesM: ['XS', 'S', 'M', 'L', 'XL', 'XXL'] },
 };
 
 // Body measurements (cm) each size is cut for. Brands differ, so in production each
@@ -14,9 +14,18 @@ const SIZE_CHART = [
   { chest: 102, waist: 84, hips: 108 }, { chest: 110, waist: 92, hips: 116 }, { chest: 118, waist: 100, hips: 124 },
 ];
 
+// Menswear sizes: cut straighter, with less difference between chest, waist and hips.
+const SIZE_CHART_M = [
+  { chest: 86, waist: 72, hips: 88 }, { chest: 92, waist: 78, hips: 94 }, { chest: 98, waist: 84, hips: 100 },
+  { chest: 104, waist: 90, hips: 106 }, { chest: 112, waist: 98, hips: 113 }, { chest: 120, waist: 108, hips: 120 },
+];
+
 const SLOT_OF = { top: 'top', pants: 'bottom', skirt: 'bottom', dress: 'dress', outer: 'outer', shoes: 'shoes', bag: 'bag', belt: 'belt', hat: 'hat', glasses: 'glasses', jewelry: 'jewelry' };
 
-const P = (id, tier, brand, name, price, sale, g, color, tags, retailer) => ({ id, tier, brand, name, price, sale, g, color, tags, retailer, slot: SLOT_OF[g.kind] });
+// dept: 'w' womenswear, 'm' menswear, 'u' worn by anyone.
+const UNISEX = new Set(['md-sneakers', 'vl-sneakers', 'md-belt', 'vl-belt', 'vl-tote', 'vl-bucket', 'lx-shades']);
+const P = (id, tier, brand, name, price, sale, g, color, tags, retailer) => ({ id, tier, brand, name, price, sale, g, color, tags, retailer, slot: SLOT_OF[g.kind], dept: UNISEX.has(id) ? 'u' : 'w' });
+const PM = (...a) => ({ ...P(...a), dept: 'm' });
 
 const CATALOG = [
   // ---------------- Luxury ----------------
@@ -74,12 +83,50 @@ const CATALOG = [
   P('vl-tote', 'value', 'Value Closet', 'Canvas tote', 12, null, { kind: 'bag', style: 'tote' }, '#e9d8a6', [], 'Big-box store'),
   P('vl-bucket', 'value', 'Rack Finds', 'Bucket hat', 9, null, { kind: 'hat', style: 'bucket' }, '#e63946', ['red', 'color-pop'], 'Off-price store'),
   P('vl-hoops', 'value', 'Rack Finds', 'Gold-tone hoops', 8, null, { kind: 'jewelry', style: 'hoops' }, '#d4af37', ['metallic'], 'Off-price store'),
+  // ================= Menswear =================
+  // ---------------- Luxury ----------------
+  PM('mlx-blazer', 'luxury', 'Orsini', 'Wool-silk tailored blazer', 2900, null, { kind: 'outer', style: 'blazer', length: 'jacket', fit: 'regular' }, '#23283a', ['tailoring']),
+  PM('mlx-shirt', 'luxury', 'Halden & Rowe', 'Striped poplin shirt', 620, null, { kind: 'top', neck: 'collar', sleeve: 'long', length: 'hip', buttons: true, fit: 'regular', pattern: 'stripe' }, '#2f4b8f', ['preppy', 'stripes']),
+  PM('mlx-knit', 'luxury', 'Maison Aurèle', 'Cashmere crew-neck sweater', 1150, null, { kind: 'top', neck: 'crew', sleeve: 'long', length: 'hip', fit: 'regular' }, '#6b3fa0', ['purple', 'color-pop', 'preppy']),
+  PM('mlx-polo', 'luxury', 'Vellani', 'Knitted silk polo', 890, 640, { kind: 'top', neck: 'collar', sleeve: 'short', length: 'hip', fit: 'fitted' }, '#1f4fbf', ['cobalt', 'color-pop', 'preppy']),
+  PM('mlx-trousers', 'luxury', 'Kensal', 'Pleated wide wool trousers', 980, null, { kind: 'pants', rise: 'high', leg: 'wide', length: 'full', fit: 'regular' }, '#8a8478', ['wide-leg', 'tailoring']),
+  PM('mlx-jeans', 'luxury', 'Halden & Rowe', 'Selvedge straight jeans', 560, null, { kind: 'pants', rise: 'mid', leg: 'straight', length: 'full', fit: 'regular', pattern: 'denim' }, '#34496e', ['denim']),
+  PM('mlx-coat', 'luxury', 'Maison Aurèle', 'Double-faced wool overcoat', 4200, 3150, { kind: 'outer', style: 'coat', length: 'knee', fit: 'relaxed' }, '#b08a5b', ['tailoring', 'oversized']),
+  PM('mlx-loafers', 'luxury', 'Kensal', 'Penny loafers', 890, null, { kind: 'shoes', style: 'loafer' }, '#4a2c20', ['preppy', 'tailoring']),
+  PM('mlx-boots', 'luxury', 'Orsini', 'Suede chelsea boots', 1100, null, { kind: 'shoes', style: 'boot-ankle' }, '#6a5440', []),
+  PM('mlx-belt', 'luxury', 'Orsini', 'Calfskin belt', 480, null, { kind: 'belt', style: 'belt' }, '#2a1a12', ['belted']),
+
+  // ---------------- Mid-range ----------------
+  PM('mmd-blazer', 'mid', 'Northline', 'Unstructured cotton blazer', 169, 129, { kind: 'outer', style: 'blazer', length: 'jacket', fit: 'regular' }, '#3d4a5c', ['tailoring']),
+  PM('mmd-oxford', 'mid', 'Cobalt & Co.', 'Oxford button-down shirt', 59, null, { kind: 'top', neck: 'collar', sleeve: 'long', length: 'hip', buttons: true, fit: 'regular' }, '#a9c8ea', ['preppy']),
+  PM('mmd-rugby', 'mid', 'Linden', 'Striped rugby shirt', 75, null, { kind: 'top', neck: 'collar', sleeve: 'long', length: 'hip', fit: 'relaxed', pattern: 'stripe' }, '#c8202f', ['preppy', 'stripes', 'red', 'color-pop']),
+  PM('mmd-tee', 'mid', 'Atelier Nine', 'Heavyweight boxy tee', 35, null, { kind: 'top', neck: 'crew', sleeve: 'short', length: 'hip', fit: 'oversized' }, '#f4d03f', ['yellow', 'color-pop', 'oversized']),
+  PM('mmd-chinos', 'mid', 'Northline', 'Straight chinos', 69, null, { kind: 'pants', rise: 'mid', leg: 'straight', length: 'full', fit: 'regular' }, '#c8b48c', ['preppy']),
+  PM('mmd-jeans', 'mid', 'Cobalt & Co.', 'Relaxed wide jeans', 89, 69, { kind: 'pants', rise: 'mid', leg: 'wide', length: 'full', fit: 'relaxed', pattern: 'denim' }, '#5d7fb5', ['denim', 'wide-leg']),
+  PM('mmd-cardigan', 'mid', 'Linden', 'Lambswool cardigan', 95, null, { kind: 'outer', style: 'cardigan', length: 'hip', fit: 'regular' }, '#2f7d4f', ['preppy', 'green', 'color-pop']),
+  PM('mmd-jacket', 'mid', 'Atelier Nine', 'Suede-look bomber jacket', 139, null, { kind: 'outer', style: 'jacket', length: 'hip', fit: 'regular' }, '#7a5a3c', []),
+  PM('mmd-loafers', 'mid', 'Rue Verde', 'Leather loafers', 110, null, { kind: 'shoes', style: 'loafer' }, '#3a2a22', ['preppy', 'tailoring']),
+  PM('mmd-cap', 'mid', 'Northline', 'Cotton baseball cap', 28, null, { kind: 'hat', style: 'cap' }, '#1f4fbf', ['sporty', 'cobalt']),
+  PM('mmd-shades', 'mid', 'Rue Verde', 'Round sunglasses', 65, null, { kind: 'glasses', style: 'round' }, '#1b1b1b', []),
+
+  // ---------------- Value ----------------
+  PM('mvl-tee', 'value', 'Everyday Basics', 'Crew-neck tee', 6, null, { kind: 'top', neck: 'crew', sleeve: 'short', length: 'hip', fit: 'regular' }, '#fafafa', ['minimal'], 'Big-box store'),
+  PM('mvl-polo', 'value', 'Value Closet', 'Piqué polo shirt', 12, null, { kind: 'top', neck: 'collar', sleeve: 'short', length: 'hip', fit: 'regular' }, '#6b3fa0', ['preppy', 'purple', 'color-pop'], 'Big-box store'),
+  PM('mvl-shirt', 'value', 'Rack Finds', 'Striped button-down shirt', 17, 12.99, { kind: 'top', neck: 'collar', sleeve: 'long', length: 'hip', buttons: true, fit: 'regular', pattern: 'stripe' }, '#2f4b8f', ['preppy', 'stripes'], 'Off-price store'),
+  PM('mvl-hoodie', 'value', 'ThreadSaver', 'Fleece sweatshirt', 15, null, { kind: 'top', neck: 'crew', sleeve: 'long', length: 'hip', fit: 'relaxed' }, '#c8202f', ['sporty', 'red', 'color-pop'], 'Big-box store'),
+  PM('mvl-jeans', 'value', 'ThreadSaver', 'Loose-fit jeans', 20, null, { kind: 'pants', rise: 'mid', leg: 'wide', length: 'full', fit: 'relaxed', pattern: 'denim' }, '#6f8fbf', ['denim', 'wide-leg'], 'Big-box store'),
+  PM('mvl-chinos', 'value', 'Everyday Basics', 'Slim chinos', 18, null, { kind: 'pants', rise: 'mid', leg: 'skinny', length: 'full', fit: 'fitted' }, '#2a2f3a', ['minimal'], 'Big-box store'),
+  PM('mvl-shorts', 'value', 'Value Closet', 'Cotton shorts', 11, null, { kind: 'pants', rise: 'mid', leg: 'straight', length: 'short', fit: 'regular' }, '#c8b48c', ['sporty'], 'Big-box store'),
+  PM('mvl-blazer', 'value', 'Rack Finds', 'Stretch blazer', 35, 26, { kind: 'outer', style: 'blazer', length: 'jacket', fit: 'regular' }, '#1d1d22', ['tailoring'], 'Off-price store'),
+  PM('mvl-boots', 'value', 'Rack Finds', 'Lace-up ankle boots', 30, null, { kind: 'shoes', style: 'boot-ankle' }, '#4a3426', [], 'Off-price store'),
+  PM('mvl-beanie', 'value', 'Value Closet', 'Knit beanie', 6, null, { kind: 'hat', style: 'beanie' }, '#f4d03f', ['yellow', 'color-pop'], 'Big-box store'),
 ];
 // Real products imported from retailer feeds (catalog-tools/import-feed.mjs).
 for (const p of window.REAL_PRODUCTS || []) CATALOG.push(p);
 const PRODUCT = Object.fromEntries(CATALOG.map((p) => [p.id, p]));
 // A product's sizes: the brand's own chart when the feed import had one, else the generic chart.
-const chartOf = (p) => p.chart || SIZE_CHART;
-const sizeLabels = (p) => (p.chart ? p.chart.map((c) => c.label) : TIERS[p.tier].sizes);
+const chartOf = (p) => p.chart || (p.dept === 'm' ? SIZE_CHART_M : SIZE_CHART);
+const sizeLabels = (p) => (p.chart ? p.chart.map((c) => c.label) : p.dept === 'm' ? TIERS[p.tier].sizesM : TIERS[p.tier].sizes);
+const inDept = (p, dept) => (p.dept || 'w') === dept || p.dept === 'u';
 const money = (v) => (v >= 100 ? `$${Math.round(v).toLocaleString('en-US')}` : `$${v.toFixed(2).replace(/\.00$/, '')}`);
 const priceOf = (p) => p.sale ?? p.price;

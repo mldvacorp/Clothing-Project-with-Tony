@@ -35,6 +35,11 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 - Offers (sale prices), an outfit total, and **"Get the look"**: every trend priced as a full outfit at each tier.
 - ⚠️ The catalog is **demo data**: the brands, products and prices are fictional.
 
+### 3b. Womenswear and menswear
+- A **Women / Men** switch sits next to the budget selector. It follows the body type the shopper entered until they choose themselves. Each product has a department (`dept`: `w`, `m`, or `u` for items anyone wears, such as sneakers and belts).
+- Menswear has its own demo catalogue at all three budgets, its own size chart and labels (IT 44–54 for luxury, XS–XXL otherwise), and trend looks built only from men's pieces. The men's model has a male build, face and short hair.
+- Feed imports read the feed's `gender` column to set the department.
+
 ### 4. AI trend engine (`trend-engine/`, `data/trends.json`)
 - `trend-engine/update-trends.mjs` uses **Claude (claude-opus-5-5) with web search** to research the latest Paris, Milan, New York and London shows and how the trends are reaching retail. It turns the research into structured data: trends, momentum, colours, matching catalog tags, a tip per budget tier, and sources.
 - Every source URL is checked against the actual web search results. Trends without a verified source are dropped, and a weak run keeps the previous data.

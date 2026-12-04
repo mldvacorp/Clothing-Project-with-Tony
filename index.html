@@ -50,16 +50,15 @@
       <h2 id="intro-title">Find your size</h2>
       <p>Enter your height and weight and add a full-body photo. We work out your chest, waist, hips and leg length, show the clothes on your own photo, and give you your size in every item.</p>
       <ul class="privacy">
-        <li>🔒 <b>Your photos stay on this device.</b> They are measured in your browser. The one exception is AI try-on, which asks you first each time it needs to send your photo. If you choose to see clothes on your own photo, a cut-out of it is kept on this device only, and you can delete it at any time. Otherwise the photos are deleted right after measuring.</li>
+        <li>🔒 <b>Your photos stay on this device.</b> They are measured in your browser. The one exception is AI try-on, which asks you first each time it needs to send your photo. A cut-out of your front photo is kept on this device only, as your model. You can delete it at any time; you will then be asked for a new one.</li>
         <li>👕 <b>No need to undress.</b> Fitted clothes such as leggings and a tank top work well. Avoid baggy clothes.</li>
-        <li>✏️ You can check and edit every measurement, or skip the photos and type them in.</li>
+        <li>✏️ You can check and correct every measurement before saving.</li>
       </ul>
       <label class="check"><input type="checkbox" id="c-age" /> I am 18 or older</label>
       <label class="check"><input type="checkbox" id="c-photos" /> I agree to my photos being processed on this device to estimate my measurements and show clothes on me</label>
       <div class="row">
         <button id="go-photos" class="primary">Add my photo</button>
         <button id="go-manual">Enter measurements myself</button>
-        <button id="skip-intro" class="link-btn" hidden>Skip for now</button>
       </div>
     </section>
 
@@ -79,7 +78,7 @@
         <label class="drop">Front photo, whole body<input type="file" id="photo-front" accept="image/*" /></label>
         <label class="drop">Side photo <small>(optional, more accurate)</small><input type="file" id="photo-side" accept="image/*" /></label>
       </div>
-      <label class="check"><input type="checkbox" id="keep-photo" checked /> Use my front photo as my model, so I see clothes on my real body (kept on this device only)</label>
+      <label class="check" id="keep-photo-row"><input type="checkbox" id="keep-photo" checked /> Use my front photo as my model, so I see clothes on my real body (kept on this device only)</label>
       <p id="photo-error" class="error"></p>
       <div class="row">
         <button id="measure" class="primary">Measure me</button>

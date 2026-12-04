@@ -254,8 +254,8 @@ function renderMe(box) {
     const del = document.createElement('button');
     del.className = 'fit-cta';
     del.textContent = '🗑 Delete my photo';
-    del.title = 'Removes your photo from this device. Your measurements stay.';
-    del.onclick = async () => { await deletePhoto(); update(); renderItems(); renderLooks(); };
+    del.title = 'Removes your photo from this device. You will be asked for a new one.';
+    del.onclick = async () => { await deletePhoto(); update(); renderItems(); renderLooks(); openBodyDialog(); };
     bodyBox.appendChild(del);
   }
   group('Body', bodyBox);
@@ -469,7 +469,6 @@ renderTrends();
 renderLooks();
 renderBackgrounds();
 update();
-loadPhoto().then((p) => { if (p) { update(); renderLooks(); renderItems(); } });
+// Every profile is built from the subscriber's photo: without one, the app opens on the photo step.
+loadPhoto().then((p) => { if (p) { update(); renderLooks(); renderItems(); } if (!profileComplete()) openBodyDialog(); });
 initTryOn().then(() => renderViewToggle());
-// A new subscriber starts at the photo step. Until they have a profile it opens on every visit.
-if (!loadBody()) openBodyDialog(true);

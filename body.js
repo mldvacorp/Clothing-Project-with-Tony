@@ -232,12 +232,17 @@ const per = (k) => (k === 'weight' ? LB : IN); // metric units per imperial unit
 let pendingPhoto = null; // cut-out made by the last measuring, kept only if saved
 
 // welcome: the first screen a new subscriber sees, before they have a profile.
-function openBodyDialog(welcome) {
+// A profile needs measurements and the subscriber's photo. Until both exist the dialog is
+// the welcome screen: it cannot be closed, and the photo is the only way through.
+const profileComplete = () => !!(loadBody() && MY_PHOTO);
+let photoRequired = false;
+function openBodyDialog() {
   const dlg = document.getElementById('body-dialog');
-  welcome = welcome === true;
+  const welcome = photoRequired = !profileComplete();
   document.getElementById('intro-title').textContent = welcome ? 'Welcome. Let\'s create your profile' : 'Find your size';
-  document.getElementById('skip-intro').hidden = !welcome;
-  showStep(loadBody() ? 'form' : 'intro');
+  dlg.querySelectorAll('.close, #go-manual, #keep-photo-row, #delete-body').forEach((e) => (e.hidden = welcome));
+  if (welcome) document.getElementById('keep-photo').checked = true;
+  showStep(welcome || !loadBody() ? 'intro' : 'form');
   fillForm(loadBody() || {});
   dlg.showModal();
 }
@@ -280,7 +285,9 @@ function initBodyUI(onChange) {
   };
   $('go-manual').onclick = () => { showStep('form'); $('form-note').textContent = 'Measure over light clothing with a soft tape.'; };
   $('back-intro').onclick = () => showStep('intro');
-  $('skip-intro').onclick = () => { clearPhotos(); dlg.close(); };
+  // While the photo is required, Escape must not close the welcome screen.
+  dlg.addEventListener('cancel', (e) => { if (photoRequired) e.preventDefault(); });
+  dlg.addEventListener('close', () => { if (photoRequired && !profileComplete()) openBodyDialog(); });
   $('remeasure').onclick = () => showStep('intro');
   dlg.querySelectorAll('.close').forEach((b) => (b.onclick = () => { clearPhotos(); dlg.close(); }));
 
@@ -319,16 +326,20 @@ function initBodyUI(onChange) {
 
   $('unit').onchange = (e) => { const b = readForm() || {}; const raw = {}; for (const [k] of FIELDS) { const v = parseFloat($('m-' + k).value); if (v) raw[k] = unit === 'in' ? v * per(k) : v; } unit = e.target.value; fillForm(raw); };
 
-  $('save-body').onclick = () => {
+  $('save-body').onclick = async () => {
     const b = readForm();
     if (!b) return ($('form-note').textContent = 'Height, chest, waist and hips are required.');
+    if (photoRequired && !pendingPhoto) return ($('form-note').textContent = 'Your photo is needed to create your profile. Press "Measure again" and add it.');
     b.updated = new Date().toISOString().slice(0, 10);
-    saveBody(b);
     const photo = pendingPhoto;
+    if (photo) {
+      try { await savePhoto(photo); }
+      catch { return ($('form-note').textContent = 'Your photo could not be kept on this device, so your profile was not saved. This can happen in a private browsing window: open the app in a normal window and try again.'); }
+    }
+    saveBody(b);
     clearPhotos();
     dlg.close();
-    if (photo) savePhoto(photo).then(onChange, () => alert('Could not keep your photo on this device. Your measurements were saved.'));
-    else onChange();
+    onChange();
   };
-  $('delete-body').onclick = async () => { saveBody(null); await deletePhoto(); fillForm({}); clearPhotos(); dlg.close(); onChange(); };
+  $('delete-body').onclick = async () => { saveBody(null); await deletePhoto(); fillForm({}); clearPhotos(); dlg.close(); onChange(); openBodyDialog(); };
 }

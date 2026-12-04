@@ -47,8 +47,8 @@
     <button class="close icon" title="Close">✕</button>
 
     <section class="step" data-step="intro">
-      <h2>Find your size</h2>
-      <p>Take two photos (front and side) and we work out your chest, waist, hips and leg length. Your avatar takes your real shape, and every item shows your size and how it fits you.</p>
+      <h2 id="intro-title">Find your size</h2>
+      <p>Enter your height and weight and add a full-body photo. We work out your chest, waist, hips and leg length, show the clothes on your own photo, and give you your size in every item.</p>
       <ul class="privacy">
         <li>🔒 <b>Your photos stay on this device.</b> They are measured in your browser. The one exception is AI try-on, which asks you first each time it needs to send your photo. If you choose to see clothes on your own photo, a cut-out of it is kept on this device only, and you can delete it at any time. Otherwise the photos are deleted right after measuring.</li>
         <li>👕 <b>No need to undress.</b> Fitted clothes such as leggings and a tank top work well. Avoid baggy clothes.</li>
@@ -57,8 +57,9 @@
       <label class="check"><input type="checkbox" id="c-age" /> I am 18 or older</label>
       <label class="check"><input type="checkbox" id="c-photos" /> I agree to my photos being processed on this device to estimate my measurements and show clothes on me</label>
       <div class="row">
-        <button id="go-photos" class="primary">Measure from photos</button>
+        <button id="go-photos" class="primary">Add my photo</button>
         <button id="go-manual">Enter measurements myself</button>
+        <button id="skip-intro" class="link-btn" hidden>Skip for now</button>
       </div>
     </section>
 

@@ -231,8 +231,12 @@ const IN = 2.54, LB = 0.45359;
 const per = (k) => (k === 'weight' ? LB : IN); // metric units per imperial unit
 let pendingPhoto = null; // cut-out made by the last measuring, kept only if saved
 
-function openBodyDialog() {
+// welcome: the first screen a new subscriber sees, before they have a profile.
+function openBodyDialog(welcome) {
   const dlg = document.getElementById('body-dialog');
+  welcome = welcome === true;
+  document.getElementById('intro-title').textContent = welcome ? 'Welcome. Let\'s create your profile' : 'Find your size';
+  document.getElementById('skip-intro').hidden = !welcome;
   showStep(loadBody() ? 'form' : 'intro');
   fillForm(loadBody() || {});
   dlg.showModal();
@@ -276,6 +280,7 @@ function initBodyUI(onChange) {
   };
   $('go-manual').onclick = () => { showStep('form'); $('form-note').textContent = 'Measure over light clothing with a soft tape.'; };
   $('back-intro').onclick = () => showStep('intro');
+  $('skip-intro').onclick = () => { clearPhotos(); dlg.close(); };
   $('remeasure').onclick = () => showStep('intro');
   dlg.querySelectorAll('.close').forEach((b) => (b.onclick = () => { clearPhotos(); dlg.close(); }));
 

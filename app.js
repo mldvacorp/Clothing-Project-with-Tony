@@ -237,10 +237,13 @@ function renderMe(box) {
     b.onclick = () => { prefs.hair.style = k; prefs.hairChosen = true; savePrefs(); update(); renderItems(); };
     hairGrid.appendChild(b);
   }
-  group('Hair style', hairGrid);
+  // With their own photo as the model, the drawn model's hair and skin don't apply.
+  if (!photoView()) group('Hair style', hairGrid);
   const sw = (colors, cur, on) => { const d = document.createElement('div'); d.className = 'swatches'; for (const c of colors) { const b = document.createElement('button'); b.className = 'swatch' + (cur === c ? ' on' : ''); b.style.background = c; b.onclick = () => { on(c); savePrefs(); update(); renderItems(); }; d.appendChild(b); } return d; };
-  group('Hair colour', sw(HAIR_COLORS, prefs.hair.color, (c) => (prefs.hair.color = c)));
-  group('Skin tone', sw(SKINS, prefs.skin, (c) => (prefs.skin = c)));
+  if (!photoView()) {
+    group('Hair colour', sw(HAIR_COLORS, prefs.hair.color, (c) => (prefs.hair.color = c)));
+    group('Skin tone', sw(SKINS, prefs.skin, (c) => (prefs.skin = c)));
+  }
   const btn = document.createElement('button');
   btn.className = 'fit-cta';
   btn.textContent = loadBody() ? '📏 Edit my measurements' : '📸 Use my photo and size';
@@ -385,7 +388,7 @@ function renderViewToggle() {
       return;
     }
     b.className = !ai && prefs.view === b.dataset.v ? 'on' : '';
-    b.onclick = () => { TRYON.show = false; prefs.view = b.dataset.v; savePrefs(); update(); renderLooks(); };
+    b.onclick = () => { TRYON.show = false; prefs.view = b.dataset.v; savePrefs(); update(); renderLooks(); renderItems(); };
   });
 }
 
@@ -468,3 +471,5 @@ renderBackgrounds();
 update();
 loadPhoto().then((p) => { if (p) { update(); renderLooks(); renderItems(); } });
 initTryOn().then(() => renderViewToggle());
+// A new subscriber starts at the photo step. Until they have a profile it opens on every visit.
+if (!loadBody()) openBodyDialog(true);

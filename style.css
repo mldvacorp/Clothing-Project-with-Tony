@@ -214,3 +214,4 @@ button.link { background: none; border: none; color: var(--ink); font-size: .82r
   .stage { height: 68vh; }
 }
 .stage { align-self: center; }
+.link-btn { border: none !important; background: none !important; color: var(--muted); text-decoration: underline; margin-left: auto; }

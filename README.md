@@ -27,6 +27,7 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 - Subscribers enter **height and weight and add a full-body photo** (a side photo is optional and makes chest, waist and hips more accurate). The photo is measured on the device (MediaPipe pose and body outline, never uploaded). Weight sets how deep the body is front to back when there is no side photo. Measurements can also be typed in. See *Privacy* below.
 
 ### 2b. Try clothes on your own photo (`photo-body.js`)
+- **The photo step is the first screen.** A new subscriber lands on "Let's create your profile" (height, weight, photo). They can type measurements instead or skip, and it opens again on each visit until they have a profile. Once their photo is their model, the drawn model's hair and skin options are hidden.
 - If the subscriber agrees, the front photo is cut out from its background and becomes their model: clothes are drawn on the real photo, following the real outline found in it (row by row), with the real arms and hands kept in front. A **My photo / Model** switch is on the stage.
 - Best results: fitted clothes or underwear, facing the camera, arms a little away from the body. Loose clothes in the photo show around the edges of the new clothes.
 

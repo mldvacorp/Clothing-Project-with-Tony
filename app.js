@@ -215,10 +215,14 @@ function renderOutfits() {
     const b = card(`${boardHTML(look)}<span class="pname">My outfit</span><span class="price">${money(lookPrice(look.worn))}</span><span class="del" title="Delete">✕</span>`, 'Wear this outfit', () => wearLook(look));
     b.querySelector('.del').onclick = (e) => { e.stopPropagation(); const l = loadLooks(); l.splice(i, 1); saveLooks(l); renderLooks(); };
   });
-  const body = myBody();
+  const body = myBody(), seen = new Set();
   for (const t of window.TRENDS?.trends || []) {
     const look = { worn: buildLook(t, prefs.tier, body, myDept()) };
     if (!Object.keys(look.worn).length) continue;
+    // With a small wardrobe several trends give the same outfit: show each outfit once.
+    const key = Object.values(look.worn).map((w) => w.pid).sort().join('+');
+    if (seen.has(key)) continue;
+    seen.add(key);
     card(`${boardHTML(look)}<span class="trendline">🔥 ${t.name}</span><span class="price">${money(lookPrice(look.worn))}</span>`, 'Wear this outfit',
       () => wearLook(look, `✨ ${t.name}${prefs.tier !== 'all' ? ` · ${TIERS[prefs.tier].name}` : ''} · ${money(lookPrice(look.worn))}`));
   }
@@ -465,7 +469,7 @@ $('btn-body').onclick = openBodyDialog;
 initBodyUI(() => { if (MY_PHOTO) prefs.view = 'photo'; prefs.dept = null; savePrefs(); if (TABS[activeTab]?.dept && TABS[activeTab].dept !== myDept()) activeTab = -1; renderDept(); renderTabs(); update(); renderItems(); renderTrends(); renderLooks(); });
 
 const realCount = (window.REAL_PRODUCTS || []).length;
-if (realCount) $('catalog-note').textContent = `${realCount} real products from retailer feeds, plus demo items (made-up brands).`;
+if (realCount) $('catalog-note').textContent = PHOTO_ONLY ? `${realCount} photo products. Sample pieces are AI-generated placeholders, not real brands.` : `${realCount} real products from retailer feeds, plus demo items (made-up brands).`;
 renderTiers();
 renderDept();
 renderTabs();

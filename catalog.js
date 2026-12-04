@@ -123,6 +123,10 @@ const CATALOG = [
 ];
 // Real products imported from retailer feeds (catalog-tools/import-feed.mjs).
 for (const p of window.REAL_PRODUCTS || []) CATALOG.push(p);
+// Photo-only wardrobe: once there are products with a real photo, the drawn demo pieces are left
+// out, so everything in the wardrobe and on the model is a photo. Set to false to show them again.
+const PHOTO_ONLY = true;
+if (PHOTO_ONLY && CATALOG.some((p) => p.image)) for (let i = CATALOG.length - 1; i >= 0; i--) if (!CATALOG[i].image) CATALOG.splice(i, 1);
 const PRODUCT = Object.fromEntries(CATALOG.map((p) => [p.id, p]));
 // A product's sizes: the brand's own chart when the feed import had one, else the generic chart.
 const chartOf = (p) => p.chart || (p.dept === 'm' ? SIZE_CHART_M : SIZE_CHART);

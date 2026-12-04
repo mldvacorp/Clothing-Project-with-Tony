@@ -40,7 +40,8 @@ function renderFigure(look, uid, opts = {}) {
   const ease = (x) => easeFor(x.p, x.w.size ?? 2, body);
   const draw = (slot, fn) => (by[slot] ? fn(by[slot]) : '');
   const out = [defs];
-  if (usePhoto) out.push(photoImage(B));
+  if (opts.flat) { /* the clothes alone, laid flat: no body */ }
+  else if (usePhoto) out.push(photoImage(B));
   else {
     if (look.hair) out.push(drawHair(B, look.hair.style, look.hair.color, uid, 'back'));
     out.push(drawBodySkin(B, look.skin, uid), drawBaseLayer(B, uid), drawHeadAndNeck(B, look.skin, uid));
@@ -51,14 +52,14 @@ function renderFigure(look, uid, opts = {}) {
   out.push(draw('dress', (x) => drawDress(B, x.p.g, paint.dress, x.p.color, ease(x), uid)));
   out.push(draw('belt', (x) => drawBelt(B, x.p.g, paint.belt, x.p.color, 0)));
   out.push(draw('outer', (x) => drawOuter(B, x.p.g, paint.outer, x.p.color, ease(x), uid)));
-  out.push(usePhoto ? photoArms(B, uid) : drawArms(B, look.skin, uid));
+  if (!opts.flat) out.push(usePhoto ? photoArms(B, uid) : drawArms(B, look.skin, uid));
   out.push(draw('top', (x) => drawSleeves(B, x.p.g, paint.top, x.p.color, ease(x), uid)));
   out.push(draw('dress', (x) => drawSleeves(B, x.p.g, paint.dress, x.p.color, ease(x), uid)));
   out.push(draw('outer', (x) => drawSleeves(B, { ...x.p.g, sleeve: x.p.g.sleeve || 'long' }, paint.outer, x.p.color, ease(x), uid, 0.8)));
   out.push(draw('shoes', (x) => (bootsOnTop(x.p, by.bottom) ? drawShoes(B, x.p.g, paint.shoes, x.p.color) : '')));
   out.push(draw('jewelry', (x) => (x.p.g.style === 'hoops' ? '' : drawJewelry(B, x.p.g, x.p.color))));
   out.push(draw('bag', (x) => drawBag(B, x.p.g, paint.bag, x.p.color)));
-  if (look.hair && !usePhoto) out.push(drawHair(B, look.hair.style, look.hair.color, uid, 'front'));
+  if (look.hair && !usePhoto && !opts.flat) out.push(drawHair(B, look.hair.style, look.hair.color, uid, 'front'));
   out.push(draw('jewelry', (x) => (x.p.g.style === 'hoops' ? drawJewelry(B, x.p.g, x.p.color) : '')));
   out.push(draw('glasses', (x) => drawGlasses(B, x.p.g, x.p.color)));
   out.push(draw('hat', (x) => drawHat(B, x.p.g, paint.hat, x.p.color)));
@@ -94,6 +95,7 @@ const currentLook = () => ({ worn, skin: prefs.skin, hair: myHair() });
 
 // ---------- Wardrobe ----------
 const TABS = [
+  { label: '✨ Outfits', boards: true },
   { label: '🔥 Trending', filter: () => true, sort: 'trend' },
   { label: '% Offers', filter: (p) => p.sale },
   { label: 'Tops', filter: (p) => p.slot === 'top' },
@@ -145,6 +147,7 @@ function renderItems() {
   box.innerHTML = '';
   const tab = TABS[activeTab];
   if (tab.me) return renderMe(box);
+  if (tab.boards) return renderBoards(box);
   const body = myBody();
   const q = $('search').value.trim().toLowerCase();
   let list = CATALOG.filter((p) => (prefs.tier === 'all' || p.tier === prefs.tier) && inDept(p, myDept()) && tab.filter(p)
@@ -168,6 +171,50 @@ function renderItems() {
     if (img) { img.onerror = noPhoto; if (img.complete && !img.naturalWidth && img.src) noPhoto(); }
     box.appendChild(b);
   }
+}
+
+// ---------- Outfit boards ----------
+// One piece on its own: the real product photo when there is one, else the garment drawn flat.
+let pieceN = 0;
+function pieceHTML(p, size) {
+  if (p.image) return `<img src="${p.image}" alt="${p.name}" loading="lazy" referrerpolicy="no-referrer">`;
+  const { svg, B } = renderFigure({ worn: { [p.slot]: { pid: p.id, size: size ?? 2 } }, skin: prefs.skin, hair: null }, 'b' + pieceN++, { flat: true });
+  return `<svg viewBox="${cropFor(B, p)}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${p.name}">${svg}</svg>`;
+}
+// A whole outfit laid out like a flat-lay: clothes on the left, shoes, bag and accessories on the right.
+function boardHTML(look) {
+  const w = look.worn, cell = (s) => (w[s] && PRODUCT[w[s].pid] ? `<div class="pc pc-${s}">${pieceHTML(PRODUCT[w[s].pid], w[s].size)}</div>` : '');
+  const main = w.dress ? cell('dress') : cell('top') + cell('bottom');
+  const side = ['outer', 'glasses', 'hat', 'jewelry', 'bag', 'belt', 'shoes'].map(cell).join('');
+  return `<div class="board${side ? '' : ' solo'}"><div class="col main">${main}</div>${side ? `<div class="col side">${side}</div>` : ''}</div>`;
+}
+function wearLook(look, caption) {
+  worn = structuredClone(look.worn);
+  $('stage-caption').textContent = caption || '';
+  update();
+  renderItems();
+}
+function renderBoards(box) {
+  pieceN = 0;
+  const card = (html, title, onclick) => { const b = document.createElement('button'); b.className = 'item board-card'; b.innerHTML = html; b.title = title; b.onclick = onclick; box.appendChild(b); return b; };
+  card('<div class="board add"><span>＋</span><small>Save what I\'m wearing</small></div>', 'Save the current outfit', () => { if (Object.keys(worn).length) { saveCurrentLook(); renderItems(); } else $('stage-caption').textContent = 'Put something on first, then save it as an outfit.'; });
+  loadLooks().forEach((look, i) => {
+    if (!Object.keys(look.worn).some((s) => PRODUCT[look.worn[s].pid])) return;
+    const b = card(`${boardHTML(look)}<span class="pname">My outfit</span><span class="price">${money(lookPrice(look.worn))}</span><span class="del" title="Delete">✕</span>`, 'Wear this outfit', () => wearLook(look));
+    b.querySelector('.del').onclick = (e) => { e.stopPropagation(); const l = loadLooks(); l.splice(i, 1); saveLooks(l); renderLooks(); renderItems(); };
+  });
+  const body = myBody();
+  for (const t of window.TRENDS?.trends || []) {
+    const look = { worn: buildLook(t, prefs.tier, body, myDept()) };
+    if (!Object.keys(look.worn).length) continue;
+    card(`${boardHTML(look)}<span class="trendline">🔥 ${t.name}</span><span class="price">${money(lookPrice(look.worn))}</span>`, 'Wear this outfit',
+      () => wearLook(look, `✨ ${t.name}${prefs.tier !== 'all' ? ` · ${TIERS[prefs.tier].name}` : ''} · ${money(lookPrice(look.worn))}`));
+  }
+  // Zoom each drawn piece to its own outline, so small things such as sunglasses fill their space.
+  box.querySelectorAll('.board svg').forEach((svg) => {
+    const bb = svg.getBBox();
+    if (bb.width && bb.height) { const m = Math.max(bb.width, bb.height) * 0.06; svg.setAttribute('viewBox', `${r1(bb.x - m)} ${r1(bb.y - m)} ${r1(bb.width + 2 * m)} ${r1(bb.height + 2 * m)}`); }
+  });
 }
 
 function renderMe(box) {
@@ -390,7 +437,8 @@ function downloadPNG() {
 $('btn-style').onclick = styleMe;
 $('search').oninput = () => renderItems();
 $('btn-reset').onclick = () => { worn = {}; $('stage-caption').textContent = ''; update(); renderItems(); };
-$('btn-save').onclick = () => { const l = loadLooks(); l.unshift(structuredClone(currentLook())); saveLooks(l.slice(0, 24)); renderLooks(); };
+function saveCurrentLook() { const l = loadLooks(); l.unshift(structuredClone(currentLook())); saveLooks(l.slice(0, 24)); renderLooks(); }
+$('btn-save').onclick = () => { saveCurrentLook(); if (TABS[activeTab].boards) renderItems(); };
 $('btn-png').onclick = downloadPNG;
 $('btn-body').onclick = openBodyDialog;
 initBodyUI(() => { if (MY_PHOTO) prefs.view = 'photo'; prefs.dept = null; savePrefs(); if (TABS[activeTab].dept && TABS[activeTab].dept !== myDept()) activeTab = 0; renderDept(); renderTabs(); update(); renderItems(); renderTrends(); renderLooks(); });

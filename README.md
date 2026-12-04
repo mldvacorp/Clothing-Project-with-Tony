@@ -40,6 +40,11 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 - Menswear has its own demo catalogue at all three budgets, its own size chart and labels (IT 44–54 for luxury, XS–XXL otherwise), and trend looks built only from men's pieces. The men's model has a male build, face and short hair.
 - Feed imports read the feed's `gender` column to set the department.
 
+### 3c. Outfit boards
+- The **Outfits** tab (opened first) shows whole outfits as flat-lay cards: clothes on the left, shoes, bag and accessories on the right. One tap puts the outfit on the subscriber.
+- It lists the subscriber's saved outfits (the ＋ card saves what they are wearing) and one outfit per runway trend for their budget and department.
+- Pieces with a real product photo show the photo; demo pieces are drawn.
+
 ### 4. AI trend engine (`trend-engine/`, `data/trends.json`)
 - `trend-engine/update-trends.mjs` uses **Claude (claude-opus-5-5) with web search** to research the latest Paris, Milan, New York and London shows and how the trends are reaching retail. It turns the research into structured data: trends, momentum, colours, matching catalog tags, a tip per budget tier, and sources.
 - Every source URL is checked against the actual web search results. Trends without a verified source are dropped, and a weak run keeps the previous data.

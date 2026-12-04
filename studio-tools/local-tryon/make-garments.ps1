@@ -13,12 +13,13 @@ Write-Host "Installing the image generator and background remover..."
 & $py -m pip install rembg --no-deps
 & $py -m pip install pooch pymatting scikit-image jsonschema scipy
 
-& $py (Join-Path $root 'studio-tools\local-tryon\generate_garments.py')
+# Extra options are passed on, e.g.  make-garments.ps1 --set accessories  for the shoes and hats.
+& $py (Join-Path $root 'studio-tools\local-tryon\generate_garments.py') @args
 if ($LASTEXITCODE -ne 0) { Write-Host "Generation failed. Copy the error above and send it to Claude." -ForegroundColor Red; exit 1 }
 
 Write-Host "`nDone. The garment pictures are in studio-tools\garments-new." -ForegroundColor Green
 if ((Read-Host "Upload them to GitHub so Claude can review them? (y/n)") -eq 'y') {
   git add studio-tools/garments-new
-  git commit -m "Trend garment pictures generated locally with Stable Diffusion XL"
+  git commit -m "Product pictures generated locally with Stable Diffusion XL"
   git push
 }

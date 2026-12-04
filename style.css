@@ -84,6 +84,12 @@ dialog button.danger { color: #c1121f; margin-left: auto; }
 .field span { display: flex; align-items: center; gap: 6px; }
 .field input, .field select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); width: 100%; }
 .field i { font-style: normal; }
+dialog h3 { margin: 18px 0 0; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.shapes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+dialog .shapes button { padding: 6px 2px; border-radius: 10px; border-width: 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .68rem; color: var(--ink); }
+dialog .shapes button.on { border-color: var(--accent); background: #fdeef2; }
+.shapes svg { width: 34px; height: 38px; }
+.fit-profile { font-size: .78rem; color: var(--muted); margin: -4px 0 8px; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 .photos .drop { flex: 1; display: flex; flex-direction: column; gap: 6px; border: 2px dashed var(--line); border-radius: 12px; padding: 12px; font-size: .85rem; }
 .photos .drop input { font-size: .75rem; max-width: 100%; }

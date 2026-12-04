@@ -181,7 +181,8 @@ function renderFit() {
     return;
   }
   const rows = SLOTS.filter((s) => state.worn[s.key]).map((s) => ({ s, rec: recommend(state.worn[s.key].id, body) })).filter((r) => r.rec);
-  box.innerHTML = `<p class="fit-summary">${body.height} cm · chest ${body.chest} · waist ${body.waist} · hips ${body.hips} <button id="edit-body">Edit</button></p>
+  box.innerHTML = `<p class="fit-summary">${body.height} cm · chest ${body.chest} · waist ${body.waist} · hips ${body.hips}${body.weight ? ` · ${body.weight} kg` : ''} <button id="edit-body">Edit</button></p>
+    <p class="fit-profile">${[body.cut === 'men' ? "Men's sizing" : "Women's sizing", shapeLabel(body.shape), body.build && body.build !== 'average' ? body.build + ' build' : '', (body.pref || 'regular') + ' fit'].filter(Boolean).join(' · ')}</p>
     <label class="toggle"><input type="checkbox" id="shape" ${shapeToBody ? 'checked' : ''}/> Shape the avatar to my body</label>
     <ul class="recs">${rows.length ? rows.map(({ s, rec }) => `<li data-slot="${s.key}" class="${colorSlot === s.key ? 'on' : ''}">
       ${byId[state.worn[s.key].id].name}${rec.size ? `<span class="size">${rec.size}</span>` : ''}

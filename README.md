@@ -21,6 +21,8 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 - ⤓ Download the current outfit as a PNG
 - 📏 **My fit**: measure your body from a front photo and a side photo (or type in your measurements). Every item then gets a size recommendation and a tight / good / loose check for chest, waist and hips, a leg-length note for trousers, an EU shoe size, and the avatar takes on your shape.
 
+- 🧍 **About you**: choose women's or men's sizing, your body type (hourglass, pear, apple, rectangle, inverted triangle), build, body weight and preferred fit (snug, regular, loose). Sizes follow the chosen chart and fit preference, and "Estimate for me" fills in chest, waist and hips from height, weight, build and body type when you have no tape measure.
+
 ## Body measuring and privacy
 
 - Photos are processed **only in the browser**, using [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) (pose and body outline). They are never uploaded or saved, and are deleted as soon as the measurements are made.

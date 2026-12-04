@@ -98,6 +98,26 @@
       <label class="field">Units
         <select id="unit"><option value="cm">cm</option><option value="in">inches</option></select>
       </label>
+      <h3>About you</h3>
+      <div class="grid">
+        <label class="field">Sizing
+          <select id="p-cut"><option value="women">Women's</option><option value="men">Men's</option></select>
+        </label>
+        <label class="field">Preferred fit
+          <select id="p-pref"><option value="snug">Snug</option><option value="regular" selected>Regular</option><option value="loose">Loose</option></select>
+        </label>
+        <label class="field">Body weight <small>(optional)</small> <span><input type="number" id="p-weight" step="0.1" min="0" /> <i class="weight-label">kg</i></span></label>
+        <label class="field">Build
+          <select id="p-build"><option value="slim">Slim</option><option value="average" selected>Average</option><option value="athletic">Athletic</option><option value="curvy">Curvy</option><option value="full">Full</option></select>
+        </label>
+      </div>
+      <div class="field">Body type <small id="shape-hint"></small>
+        <div id="p-shape" class="shapes"></div>
+      </div>
+      <div class="row">
+        <button id="estimate" title="Uses height, weight, build and body type">Estimate chest, waist and hips for me</button>
+      </div>
+      <h3>Measurements</h3>
       <div class="grid">
         <label class="field">Height <span><input type="number" id="m-height" step="0.1" /> <i class="unit-label">cm</i></span></label>
         <label class="field">Chest / bust <span><input type="number" id="m-chest" step="0.1" /> <i class="unit-label">cm</i></span></label>

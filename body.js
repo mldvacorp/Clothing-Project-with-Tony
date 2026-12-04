@@ -19,6 +19,51 @@ const SIZES = [
   { name: 'XL', chest: 110, waist: 92, hips: 116 },
   { name: 'XXL', chest: 118, waist: 100, hips: 124 },
 ];
+const SIZES_MEN = [
+  { name: 'XS', chest: 86, waist: 72, hips: 88 },
+  { name: 'S', chest: 92, waist: 78, hips: 94 },
+  { name: 'M', chest: 100, waist: 86, hips: 100 },
+  { name: 'L', chest: 108, waist: 94, hips: 106 },
+  { name: 'XL', chest: 116, waist: 104, hips: 112 },
+  { name: 'XXL', chest: 124, waist: 114, hips: 118 },
+];
+const sizeChart = (body) => (body && body.cut === 'men' ? SIZES_MEN : SIZES);
+// Preferred fit shifts which size is picked (cm of extra room the wearer wants).
+const PREF_EASE = { snug: -2, regular: 0, loose: 3 };
+
+// Body types: torso half-widths (shoulder, waist, hip) for the picker icon, and how each
+// type shifts chest / waist / hips (cm) away from the average for a given height and weight.
+const SHAPES = [
+  { key: 'hourglass', label: 'Hourglass', icon: [20, 11, 20], adj: [1, -4, 1] },
+  { key: 'pear', label: 'Pear', icon: [15, 12, 21], adj: [-3, -1, 4] },
+  { key: 'apple', label: 'Apple', icon: [17, 19, 17], adj: [1, 6, -2] },
+  { key: 'rectangle', label: 'Rectangle', icon: [17, 15, 17], adj: [0, 3, -1] },
+  { key: 'inverted', label: 'Inverted triangle', icon: [22, 13, 15], adj: [4, 0, -4] },
+];
+const BUILDS = { slim: [0, 0, 0], average: [0, 0, 0], athletic: [3, -4, 0], curvy: [2, -2, 3], full: [0, 2, 1] };
+const shapeLabel = (k) => SHAPES.find((s) => s.key === k)?.label;
+
+// Which body type the measurements point to.
+function guessShape(b) {
+  if (!b.chest || !b.waist || !b.hips) return null;
+  const d = b.chest - b.hips;
+  if (b.waist >= 0.95 * Math.max(b.chest, b.hips)) return 'apple';
+  if (d >= 6) return 'inverted';
+  if (d <= -6) return 'pear';
+  return b.waist <= 0.78 * Math.min(b.chest, b.hips) ? 'hourglass' : 'rectangle';
+}
+
+// Rough chest / waist / hips from height and weight, nudged by build and body type.
+// A starting point only: a tape measure or the photo step is more accurate.
+function estimateBody({ height, weight, cut, build, shape }) {
+  const bmi = weight / (height / 100) ** 2;
+  const base = cut === 'men' ? [2.0 * bmi + 50, 2.5 * bmi + 25, 1.6 * bmi + 60] : [1.9 * bmi + 47, 2.2 * bmi + 22, 1.9 * bmi + 55];
+  const k = height / 168; // girths scale a little with height
+  const a = SHAPES.find((s) => s.key === shape)?.adj || [0, 0, 0], b = BUILDS[build] || [0, 0, 0];
+  const [chest, waist, hips] = base.map((v, i) => Math.round(v * (0.5 + 0.5 * k) + a[i] + b[i]));
+  return { chest, waist, hips };
+}
+
 // How far (cm) body may be above (tight) or below (loose) the chart before we flag it.
 const FIT_RULES = { fitted: { tight: 2, loose: -4 }, regular: { tight: 3, loose: -7 }, relaxed: { tight: 6, loose: -14 } };
 const ITEM_FIT = {
@@ -59,10 +104,11 @@ function recommend(itemId, body) {
   if (!fit) return null;
   const extra = fit.layer || 0; // outerwear goes over other clothes
   const rule = FIT_RULES[fit.style];
+  const ease = PREF_EASE[body.pref] || 0;
   let best = null;
-  for (const s of SIZES) {
+  for (const s of sizeChart(body)) {
     // Being squeezed is worse than a bit of room, so tight costs double.
-    const cost = fit.zones.reduce((sum, z) => { const d = body[z] + extra - s[z]; return sum + (d > 0 ? 2 * d : -d); }, 0);
+    const cost = fit.zones.reduce((sum, z) => { const d = body[z] + extra + ease - s[z]; return sum + (d > 0 ? 2 * d : -d); }, 0);
     if (!best || cost < best.cost) best = { s, cost };
   }
   const zones = fit.zones.map((z) => {
@@ -281,7 +327,8 @@ const FIELDS = [
   ['hips', 'Hips', true], ['inseam', 'Inside leg', false], ['foot', 'Foot length', false],
 ];
 let unit = 'cm';
-const IN = 2.54;
+const IN = 2.54, LB = 0.45359;
+let shapeSel = null; // chosen body type, or null to pick it from the measurements
 
 function openBodyDialog() {
   const dlg = document.getElementById('body-dialog');
@@ -300,6 +347,34 @@ function fillForm(b) {
     document.getElementById('m-' + k).value = v ? (unit === 'in' ? (v / IN).toFixed(1) : Math.round(v)) : '';
   }
   document.querySelectorAll('.unit-label').forEach((e) => (e.textContent = unit));
+  const el = (id) => document.getElementById(id);
+  el('p-cut').value = b.cut || 'women';
+  el('p-pref').value = b.pref || 'regular';
+  el('p-build').value = b.build || 'average';
+  el('p-weight').value = b.weight ? (unit === 'in' ? (b.weight / LB).toFixed(1) : Math.round(b.weight * 10) / 10) : '';
+  document.querySelectorAll('.weight-label').forEach((e) => (e.textContent = unit === 'in' ? 'lb' : 'kg'));
+  shapeSel = b.shape || null;
+  syncShapes();
+}
+// Sizing, fit preference, build, weight (kg) and body type from the "About you" fields.
+function readProfile() {
+  const el = (id) => document.getElementById(id);
+  const p = { cut: el('p-cut').value, pref: el('p-pref').value, build: el('p-build').value };
+  const w = parseFloat(el('p-weight').value);
+  if (w > 0) p.weight = Math.round((unit === 'in' ? w * LB : w) * 10) / 10;
+  if (shapeSel) p.shape = shapeSel;
+  return p;
+}
+function readLengths() {
+  const raw = {};
+  for (const [k] of FIELDS) { const v = parseFloat(document.getElementById('m-' + k).value); if (v) raw[k] = unit === 'in' ? v * IN : v; }
+  return raw;
+}
+function syncShapes() {
+  const guess = guessShape(readLengths());
+  document.querySelectorAll('#p-shape button').forEach((b) => b.classList.toggle('on', b.dataset.key === (shapeSel || guess)));
+  const hint = document.getElementById('shape-hint');
+  if (hint) hint.textContent = shapeSel ? '' : guess ? '(picked from your measurements; tap to change)' : '(pick the closest)';
 }
 function readForm() {
   const b = {};
@@ -308,6 +383,8 @@ function readForm() {
     if (!raw) { if (req) return null; continue; }
     b[k] = Math.round(unit === 'in' ? raw * IN : raw);
   }
+  Object.assign(b, readProfile());
+  if (!b.shape) b.shape = guessShape(b);
   return b;
 }
 
@@ -318,6 +395,21 @@ function initBodyUI(onChange) {
   const syncConsent = () => { $('go-photos').disabled = !consentOk(); };
   $('c-age').onchange = $('c-photos').onchange = syncConsent;
   syncConsent();
+
+  // Body type picker
+  $('p-shape').innerHTML = SHAPES.map(({ key, label, icon: [s, w, h] }) => `<button type="button" data-key="${key}">
+    <svg viewBox="0 0 50 52"><path d="M${25 - s},6 L${25 + s},6 L${25 + w},26 L${25 + h},46 L${25 - h},46 L${25 - w},26 Z" fill="#e9b6c5" stroke="#d9577b" stroke-width="1.5" stroke-linejoin="round"/></svg>${label}</button>`).join('');
+  $('p-shape').querySelectorAll('button').forEach((b) => (b.onclick = () => { shapeSel = shapeSel === b.dataset.key ? null : b.dataset.key; syncShapes(); }));
+  for (const k of ['chest', 'waist', 'hips']) $('m-' + k).addEventListener('input', syncShapes);
+
+  $('estimate').onclick = () => {
+    const p = readProfile(), height = readLengths().height;
+    if (!height || !p.weight) return ($('form-note').textContent = 'Enter your height and body weight first, then tap Estimate.');
+    const est = estimateBody({ ...p, height });
+    for (const k of ['chest', 'waist', 'hips']) $('m-' + k).value = unit === 'in' ? (est[k] / IN).toFixed(1) : est[k];
+    syncShapes();
+    $('form-note').textContent = 'Estimated from your height, weight, build and body type. This is a rough starting point: correct any number you know, or use the photo step for a closer result.';
+  };
 
   $('go-photos').onclick = () => { showStep('photos'); $('photo-error').textContent = ''; };
   $('go-manual').onclick = () => { showStep('form'); $('form-note').textContent = 'Measure over light clothing with a soft tape.'; };
@@ -339,7 +431,7 @@ function initBodyUI(onChange) {
     try {
       const { body, previews, warn } = await measureFromPhotos(f, s, h);
       unit = 'cm'; $('unit').value = 'cm';
-      fillForm(body);
+      fillForm({ ...readProfile(), ...body });
       $('previews').innerHTML = '';
       previews.forEach((p) => $('previews').appendChild(p));
       $('form-note').textContent = 'Estimated from your photos (usually within a few cm). Check the lines, correct any number that looks off, then save. Your photos are deleted when you save or close.'
@@ -355,7 +447,7 @@ function initBodyUI(onChange) {
   };
   const clearPhotoInputs = () => { $('photo-front').value = ''; $('photo-side').value = ''; };
 
-  $('unit').onchange = (e) => { const b = readForm() || {}; const raw = {}; for (const [k] of FIELDS) { const v = parseFloat($('m-' + k).value); if (v) raw[k] = unit === 'in' ? v * IN : v; } unit = e.target.value; fillForm(raw); };
+  $('unit').onchange = (e) => { const raw = { ...readProfile(), ...readLengths() }; unit = e.target.value; fillForm(raw); };
 
   $('save-body').onclick = () => {
     const b = readForm();

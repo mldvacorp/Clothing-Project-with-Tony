@@ -26,7 +26,7 @@ window.FITTED = {
  },
  "m": {
   "base": "looks/m/",
-  "w": 517,
+  "w": 695,
   "h": 1296,
   "keys": [
    "bare",

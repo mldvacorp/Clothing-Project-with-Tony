@@ -127,6 +127,13 @@
     </div>
   </dialog>
 
+  <dialog id="png-dialog">
+    <h2>Your look</h2>
+    <p class="muted">Press and hold the picture (or right-click it) to save it.</p>
+    <img id="png-img" alt="Your outfit" style="max-width:100%;max-height:60vh;display:block;margin:10px auto;border-radius:10px" />
+    <div class="row"><button class="primary" onclick="this.closest('dialog').close()">Close</button></div>
+  </dialog>
+
   <script src="figure.js"></script>
   <script src="garments.js"></script>
   <script src="data/products.js"></script>

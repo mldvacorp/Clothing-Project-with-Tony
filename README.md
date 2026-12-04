@@ -108,3 +108,17 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 | `app.js` | App state and UI |
 | `data/trends.json` (`.js`) | Current trends, written by the trend engine |
 | `trend-engine/` | AI trend research script |
+
+## Hosting without outside network access
+
+Some hosts block requests to other sites. Set `window.DRESSUP_CONFIG` in a
+script tag before `figure.js` to run from local files only:
+
+```html
+<script>window.DRESSUP_CONFIG = {
+  mediapipe: 'vendor/mp',            // folder with vision_bundle.mjs and wasm/
+  poseModel: 'vendor/pose.b64.txt',  // .task file, or its base64 as .txt
+  noDownloads: true,                 // PNG opens as a picture to save by hand
+  noTryOnServer: true                // don't look for the try-on server
+};</script>
+```

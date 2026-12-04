@@ -473,9 +473,15 @@ function downloadPNG() {
     const cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     cv.getContext('2d').drawImage(img, 0, 0);
+    const url = cv.toDataURL('image/png');
+    if ((window.DRESSUP_CONFIG || {}).noDownloads) { // host blocks downloads: show the picture to save by hand
+      $('png-img').src = url;
+      $('png-dialog').showModal();
+      return;
+    }
     const a = document.createElement('a');
     a.download = 'my-outfit.png';
-    a.href = cv.toDataURL('image/png');
+    a.href = url;
     a.click();
   };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(doc);

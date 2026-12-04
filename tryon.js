@@ -11,6 +11,7 @@ const TRYON_CATEGORY = { top: 'tops', outer: 'tops', bottom: 'bottoms', dress: '
 const TRYON_ORDER = ['dress', 'top', 'bottom', 'outer'];
 
 async function initTryOn() {
+  if ((window.DRESSUP_CONFIG || {}).noTryOnServer) return;
   try {
     const r = await fetch('/api/tryon/config');
     if (r.ok && (r.headers.get('content-type') || '').includes('json')) Object.assign(TRYON, await r.json());

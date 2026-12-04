@@ -6,8 +6,11 @@
 // (IndexedDB, see photo-body.js). Nothing is uploaded.
 
 const BODY_STORE = 'dressup.body.v1';
-const MP_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
-const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task';
+// Where the measuring model loads from. A host that blocks outside addresses can ship the
+// files with the app and point window.DRESSUP_CONFIG at them (see README).
+const CFG = window.DRESSUP_CONFIG || {};
+const MP_URL = CFG.mediapipe ? new URL(CFG.mediapipe, document.baseURI).href.replace(/\/$/, '') : 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL_URL = CFG.poseModel ? new URL(CFG.poseModel, document.baseURI).href : 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task';
 
 function loadBody() { try { return JSON.parse(localStorage.getItem(BODY_STORE)); } catch { return null; } }
 function saveBody(b) { if (b) localStorage.setItem(BODY_STORE, JSON.stringify(b)); else localStorage.removeItem(BODY_STORE); }
@@ -19,7 +22,10 @@ function getLandmarker() {
     landmarkerPromise = (async () => {
       const vision = await import(`${MP_URL}/vision_bundle.mjs`);
       const files = await vision.FilesetResolver.forVisionTasks(`${MP_URL}/wasm`);
-      const opts = (delegate) => ({ baseOptions: { modelAssetPath: MODEL_URL, delegate }, runningMode: 'IMAGE', numPoses: 1, outputSegmentationMasks: true });
+      const model = /\.txt$/.test(MODEL_URL)
+        ? { modelAssetBuffer: Uint8Array.from(atob((await (await fetch(MODEL_URL)).text()).trim()), (c) => c.charCodeAt(0)) }
+        : { modelAssetPath: MODEL_URL };
+      const opts = (delegate) => ({ baseOptions: { ...model, delegate }, runningMode: 'IMAGE', numPoses: 1, outputSegmentationMasks: true });
       try { return await vision.PoseLandmarker.createFromOptions(files, opts('GPU')); }
       catch { return await vision.PoseLandmarker.createFromOptions(files, opts('CPU')); }
     })();

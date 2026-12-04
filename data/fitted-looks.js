@@ -23,5 +23,18 @@ window.FITTED = {
    "st-trench",
    "st-trousers"
   ]
+ },
+ "m": {
+  "base": "looks/m/",
+  "w": 517,
+  "h": 1296,
+  "keys": [
+   "bare",
+   "st-hoodie",
+   "st-hoodie+st-jeans",
+   "st-jeans",
+   "st-jeans+st-tee",
+   "st-tee"
+  ]
  }
 };

@@ -1,21 +1,20 @@
 const byId = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 const STORE = 'dressup.looks.v1';
 
-const DEFAULT = () => ({ figure: 'woman', skin: SKINS[1], worn: { hair: { id: 'hair-long', color: '#4a3226' } } });
+const DEFAULT = () => ({ figure: 'woman', skin: SKINS[1], worn: {} });
 let state = DEFAULT();
 let activeTab = 0;
 let colorSlot = 'hair';
 
 function render(look, uid = '', opts = {}) {
-  const parts = [];
   const hair = look.worn.hair;
-  if (hair && byId[hair.id].back) parts.push(byId[hair.id].back(hair.color));
-  parts.push(body(look.skin, !look.worn.dress, look.figure));
-  for (const slot of LAYERS) {
-    const w = look.worn[slot];
-    if (w) parts.push(byId[w.id].draw(w.color));
-  }
-  let svg = parts.join('');
+  const back = hair && byId[hair.id].back ? byId[hair.id].back(hair.color) : '';
+  const clothes = LAYERS.map((slot) => { const w = look.worn[slot]; return w ? byId[w.id].draw(w.color) : ''; }).join('');
+  const fit = MANNEQUIN_FIT[look.figure];
+  const step = opts.step || (uid === 'main' || uid === 'png' ? 5 : 15);
+  let svg = fit
+    ? warpToFigure(back, fit, uid + 'b', step) + body(look.skin, true, look.figure) + warpToFigure(clothes, fit, uid + 'c', step)
+    : back + body(look.skin, !look.worn.dress, look.figure) + clothes;
   if (opts.morph) {
     // Body widens with the measurements; the head only follows height. Split at the neck.
     const m = opts.morph, NECK = 135;
@@ -23,7 +22,7 @@ function render(look, uid = '', opts = {}) {
       + `<g ${morphAttr(m)}><clipPath id="bd${uid}"><rect x="-200" y="${NECK}" width="700" height="700"/></clipPath><g clip-path="url(#bd${uid})">${svg}</g></g>`;
   }
   if (opts.overlay) svg += opts.overlay;
-  if (uid) svg = svg.replace(/stripeclip|mqg/g, (m) => m + uid); // unique clip ids per <svg>
+  if (uid) svg = svg.replace(/id="stripeclip"|url\(#stripeclip\)/g, (m) => m.replace('stripeclip', 'stripeclip' + uid)); // unique clip ids per <svg>
   return svg;
 }
 

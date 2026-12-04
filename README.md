@@ -23,7 +23,7 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 
 - 🧍 **About you**: choose women's or men's sizing, your body type (hourglass, pear, apple, rectangle, inverted triangle), build, body weight and preferred fit (snug, regular, loose). Sizes follow the chosen chart and fit preference, and "Estimate for me" fills in chest, waist and hips from height, weight, build and body type when you have no tape measure.
 
-- 🧍 **Models**: switch between a woman mannequin, a man mannequin and the original cartoon figure. All clothes fit all three.
+- 🧍 **Models**: switch between a woman mannequin, a man mannequin (AI-generated photos in `mannequins.js`) and the original cartoon figure. The drawn clothes are bent onto each mannequin through its fit map (`MANNEQUIN_FIT` in `items.js`).
 
 ## Body measuring and privacy
 

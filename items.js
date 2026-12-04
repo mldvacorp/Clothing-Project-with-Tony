@@ -33,46 +33,35 @@ function cuffs(c, t, w = 28) {
   return s;
 }
 
-// Store-style mannequin (woman or man): smooth, faceless, shaded. Uses the same joints
-// as the cartoon figure, so every clothing item fits it unchanged.
-function mannequin(c, man) {
-  const d = shade(c, -0.26), l = shade(c, 0.3), e = shade(c, -0.14);
-  const aw = man ? 24 : 20, lw = man ? 30 : 26;
-  const limb = (x1, y1, x2, y2, w) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${d}" stroke-width="${w + 2.5}"/>
-    <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}"/>
-    <line x1="${x1 - 2}" y1="${y1 + 8}" x2="${x2 - 2}" y2="${y2 - 8}" stroke="${l}" stroke-width="${w * 0.28}" opacity=".55"/>`;
-  const torso = man
-    ? 'M104,153 Q150,140 196,153 Q188,205 184,262 Q187,290 189,312 Q187,334 168,338 L150,326 L132,338 Q113,334 111,312 Q113,290 116,262 Q112,205 104,153 Z'
-    : 'M108,153 Q150,142 192,153 Q190,205 179,256 Q187,284 193,312 Q191,334 168,338 L150,326 L132,338 Q109,334 107,312 Q113,284 121,256 Q110,205 108,153 Z';
-  const chest = man
-    ? 'M121,200 Q136,211 149,203 M151,203 Q164,211 179,200'
-    : 'M127,203 Q138,217 148,205 M152,205 Q162,217 173,203';
-  return `
-  <defs><linearGradient id="mqg" x1="0" x2="1" y1="0" y2="0">
-    <stop offset="0" stop-color="${e}"/><stop offset=".3" stop-color="${l}"/><stop offset=".6" stop-color="${c}"/><stop offset="1" stop-color="${shade(c, -0.2)}"/>
-  </linearGradient></defs>
-  <ellipse cx="150" cy="567" rx="74" ry="9" fill="#b9aeb6"/><ellipse cx="150" cy="565" rx="74" ry="9" fill="#ddd5da"/>
-  <g stroke-linecap="round">
-    ${limb(110, 158, 90, 320, aw)}${limb(190, 158, 210, 320, aw)}
-    ${limb(132, 300, 128, 545, lw)}${limb(168, 300, 172, 545, lw)}
-  </g>
-  <ellipse cx="89" cy="327" rx="${aw / 2}" ry="14" fill="${c}" stroke="${d}" stroke-width="1.3"/>
-  <ellipse cx="211" cy="327" rx="${aw / 2}" ry="14" fill="${c}" stroke="${d}" stroke-width="1.3"/>
-  <ellipse cx="124" cy="552" rx="${man ? 21 : 19}" ry="9" fill="${c}" stroke="${d}" stroke-width="1.3"/>
-  <ellipse cx="176" cy="552" rx="${man ? 21 : 19}" ry="9" fill="${c}" stroke="${d}" stroke-width="1.3"/>
-  <path d="${torso}" fill="url(#mqg)" stroke="${d}" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="${chest}" stroke="${d}" stroke-width="1.6" fill="none" opacity=".3" stroke-linecap="round"/>
-  <path d="M${man ? 117 : 121},258 Q150,264 ${man ? 183 : 179},258" stroke="${d}" stroke-width="1.2" fill="none" opacity=".35"/>
-  
-  <rect x="${man ? 137 : 140}" y="108" width="${man ? 26 : 20}" height="46" rx="7" fill="url(#mqg)" stroke="${d}" stroke-width="1.3"/>
-  <path d="M${man ? 119 : 120},${man ? 76 : 78} Q${man ? 118 : 120},40 150,40 Q${man ? 182 : 180},40 ${man ? 181 : 180},${man ? 76 : 78} Q${man ? 180 : 178},${man ? 112 : 108} 150,${man ? 122 : 120} Q${man ? 120 : 122},${man ? 112 : 108} ${man ? 119 : 120},${man ? 76 : 78} Z" fill="url(#mqg)" stroke="${d}" stroke-width="1.4"/>
-  <path d="M150,76 L147,95 Q150,98 153,95" stroke="${d}" stroke-width="1.3" fill="none" opacity=".4" stroke-linecap="round"/>
-  <path d="M131,80 Q138,76 144,80 M156,80 Q162,76 169,80" stroke="${d}" stroke-width="1.4" fill="none" opacity=".28" stroke-linecap="round"/>
-  <path d="M143,106 Q150,109 157,106" stroke="${d}" stroke-width="1.3" fill="none" opacity=".3" stroke-linecap="round"/>`;
+// Photo mannequins (woman / man). The clothes are drawn for the cartoon figure, so each
+// mannequin has a fit map: rows of [y on the cartoon, y on the mannequin, width scale].
+// warpToFigure() bends the clothing drawings through that map so they sit on the photo.
+const MANNEQUIN_FIT = {
+  woman: [[0, 8, 0.66], [40, 40, 0.66], [120, 101, 0.66], [135, 115, 0.8], [153, 131, 1.0], [258, 221, 1.03], [312, 283, 1.25], [326, 294, 1.25], [552, 555, 1.2], [600, 606, 1.2]],
+  man: [[0, -8, 0.66], [40, 26, 0.66], [120, 88, 0.68], [135, 103, 0.9], [153, 119, 1.2], [258, 239, 1.4], [312, 288, 1.32], [326, 300, 1.32], [552, 555, 1.35], [600, 606, 1.35]],
+};
+function warpToFigure(svg, fit, uid, step = 6) {
+  if (!svg) return '';
+  const at = (y, k) => {
+    let i = 1;
+    while (i < fit.length - 1 && fit[i][0] < y) i++;
+    const [p, q] = [fit[i - 1], fit[i]];
+    return p[k] + (q[k] - p[k]) * (y - p[0]) / (q[0] - p[0]);
+  };
+  let out = '';
+  for (let y0 = 0, i = 0; y0 < 600; y0 += step, i++) {
+    const y1 = y0 + step, t0 = at(y0, 1), sy = (at(y1, 1) - t0) / step, sx = at((y0 + y1) / 2, 2);
+    out += `<g transform="translate(150 ${t0.toFixed(2)}) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-150 ${-y0})"><clipPath id="wb${uid}${i}"><rect x="-300" y="${y0 - 2}" width="900" height="${step + 4}"/></clipPath><g clip-path="url(#wb${uid}${i})" opacity=".999">${svg}</g></g>`; // opacity forces one composited layer per band, so band edges leave no seam
+  }
+  return out;
+}
+function mannequin(figure) {
+  const m = MANNEQUIN_IMG[figure];
+  return `<ellipse cx="150" cy="560" rx="78" ry="9" fill="rgba(80,40,60,.13)"/><image href="${m.src}" x="${m.x}" y="${m.y}" width="${m.w}" height="${m.h}" preserveAspectRatio="none"/>`;
 }
 
 function body(skin, baseTop = true, figure = 'classic') {
-  if (figure === 'woman' || figure === 'man') return mannequin(skin, figure === 'man');
+  if (MANNEQUIN_FIT[figure]) return mannequin(figure);
   const d = shade(skin, -0.22);
   return `
   <ellipse cx="150" cy="565" rx="80" ry="10" fill="rgba(80,40,60,.12)"/>

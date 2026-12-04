@@ -12,7 +12,7 @@ def base():
         elif p[0]=='f':
             idx=[int(t.split('/')[0])-1 for t in p[1:]]
             if g.startswith('joint-'): G.setdefault(g,set()).update(idx)
-            elif not g.startswith('helper-'): F.append(idx)
+            elif not g.startswith('helper-') or g in ('helper-l-eye','helper-r-eye'): F.append(idx)
     return np.array(V),F,{k:sorted(v) for k,v in G.items()}
 @functools.cache
 def target(name):

@@ -34,6 +34,7 @@ def egg_head(V,J,used):
     nrm=(E-c)/r**2; nrm/=np.linalg.norm(nrm,axis=1,keepdims=True)
     return V,(hv,nrm,w[:,0])
 CHIN=.55
+HEAD_SMOOTH=5
 def laplace(V,F,it,lam=.5,mask=None):
     n=len(V); 
     import scipy.sparse as sp
@@ -74,7 +75,7 @@ def subdivide(V,F):
             a=f[i]; NF.append([a,eidx[tuple(sorted((a,f[(i+1)%k])))],fo+fi,eidx[tuple(sorted((f[i-1],a)))]])
     return allV,NF
 
-def render(V,F,H=2000,W=1074,ss=2,ymin=None,ymax=None,color=(.80,.81,.83),head=None):
+def render(V,F,H=2000,W=1074,ss=2,ymin=None,ymax=None,color=(.93,.92,.90),head=None):
     Hs,Ws=H*ss,W*ss
     T=[]
     for f in F:
@@ -122,12 +123,12 @@ def render(V,F,H=2000,W=1074,ss=2,ymin=None,ymax=None,color=(.80,.81,.83),head=N
         return e
     Rv=2*N[...,2:3]*N-np.array([0,0,1.])
     ndv=np.clip(N[...,2],0,1); fres=.045+.955*(1-ndv)**5
-    diffuse=.42+.30*np.clip(N@L([-.5,.45,.75]),0,1)+.14*np.clip(N@L([.7,.2,.6]),0,1)+.12*np.clip(N[...,1],0,1)+.10*ndv
+    diffuse=.50+.26*np.clip(N@L([-.5,.45,.75]),0,1)+.13*np.clip(N@L([.7,.2,.6]),0,1)+.10*np.clip(N[...,1],0,1)+.08*ndv
     dz=np.where(mask,zb,zb[mask].max()); ao=np.zeros_like(dz)
     for s_,wg in ((6*ss,.5),(18*ss,.35),(45*ss,.25)):
         ao+=wg*np.clip((dz-ndi.gaussian_filter(dz,s_))/(.05*s_/ss),0,1)
     occ=1-.5*ao
-    spec=env(Rv)*(fres*1.0+.035)+env(Rv,2.2)*.05
+    spec=env(Rv,1.8)*(fres*.55+.012)+env(Rv,3.0)*.035
     img=np.clip((diffuse*occ)[...,None]*np.array(color)+(spec*(.5+.5*occ))[...,None],0,1)
     img=img**(1/1.08)
     out=np.ones((Hs,Ws,3))
@@ -144,7 +145,7 @@ SOFT={'stomach/stomach-tone-decr':.8,'neck/neck-double-incr':.5,M_+'upperarm-cir
 THIN={M_+'waist-circ-decr':.5,M_+'thigh-circ-decr':.4,M_+'upperarm-circ-decr':.4,M_+'hips-circ-decr':.3}
 FAT_F=FAT_M=SOFT
 # weight, muscle, share of the heavy-body (or, negative, thin-body) extras, how far the arms are lowered
-BODIES={'slim':(.0,.42,-1.0,22),'lean':(.27,.48,-.4,22),'regular':(.5,.5,0,21),'full':(1.05,.35,.5,19),'plus':(1.75,.3,1.0,16)}
+BODIES={'slim':(.0,.42,-1.0,26),'lean':(.27,.48,-.4,26),'regular':(.5,.5,0,25),'full':(1.05,.35,.5,22),'plus':(1.75,.3,1.0,17)}
 def build(sex,body):
     wgt,mus,ex,arm=BODIES[body]
     V,F,J=shape(sex,wgt,mus,{k:v*abs(ex) for k,v in (SOFT if ex>0 else THIN).items()} if ex else None)
@@ -155,8 +156,10 @@ def build(sex,body):
     for j in ('l-hand','r-hand'): keep*=smoothstep(.5,1.3,np.linalg.norm(V-J[j],axis=1))
     keep*=smoothstep(J['l-ankle'][1],J['l-ankle'][1]+.8,V[:,1])
     V=laplace(V,F,4,.5,keep)
-    V,head=egg_head(V,J,used)
-    return V,F,J,head
+    # a real human head, smoothed into an abstract mannequin face (brow, nose and chin stay, details go)
+    hm=smoothstep(J['neck'][1]+.25,J['neck'][1]+.7,V[:,1])*(np.abs(V[:,0])<1.6)
+    V=laplace(V,F,HEAD_SMOOTH,.5,hm)
+    return V,F,J,None
 def frame(sex):
     V,F,J,_=build(sex,'regular'); U=np.array(sorted({i for f in F for i in f}))
     return V[U][:,1].min(),V[U][:,1].max()

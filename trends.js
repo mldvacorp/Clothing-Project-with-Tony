@@ -28,7 +28,7 @@ function zonesFor(p) {
   return [];
 }
 function easeFor(p, sizeIdx, body) {
-  const ch = SIZE_CHART[sizeIdx], fit = p.g.fit || 'regular', k = p.g.kind;
+  const ch = chartOf(p)[Math.min(sizeIdx, chartOf(p).length - 1)], fit = p.g.fit || 'regular', k = p.g.kind;
   const layer = k === 'outer' ? 3 : 0;
   const top = { chest: ch.chest + FIT_EASE[fit] - body.chest - layer, waist: ch.waist + FIT_EASE[fit] + 4 - body.waist - layer, hips: ch.hips + FIT_EASE[fit] - body.hips - layer };
   if (k === 'pants' || k === 'skirt') return { chest: 20, waist: ch.waist + WAIST_EASE[fit] - body.waist, hips: ch.hips + FIT_EASE[fit] * 0.6 - body.hips };
@@ -48,7 +48,7 @@ function recommendSize(p, body) {
   if (!zones.length) return { oneSize: true };
   const fit = p.g.fit || 'regular';
   let best = 0, bestCost = Infinity;
-  SIZE_CHART.forEach((_, i) => {
+  chartOf(p).forEach((_, i) => {
     const e = easeFor(p, i, body);
     const cost = zones.reduce((s, z) => {
       const ideal = z === 'waist' && p.g.kind !== 'top' && p.g.kind !== 'outer' ? WAIST_EASE[fit] : FIT_EASE[fit] * (z === 'hips' && p.g.kind !== 'top' ? 0.6 : 1);
@@ -62,7 +62,7 @@ function fitReport(p, sizeIdx, body) {
   const e = easeFor(p, sizeIdx, body);
   const zones = zonesFor(p).map((z) => ({ zone: z, status: zoneStatus(p, z, e[z]) }));
   let note = '';
-  if (p.g.kind === 'pants' && body.inseam && p.g.length === 'full') {
+  if (p.g.kind === 'pants' && body.inseam && p.g.length === 'full' && !p.chart) {
     const inseam = { 0: 76, 1: 78, 2: 79, 3: 80, 4: 80, 5: 81 }[sizeIdx];
     const d = Math.round(inseam - body.inseam);
     note = d > 4 ? `About ${d} cm long in the leg, so it will need hemming` : d < -3 ? `About ${-d} cm short in the leg. Look for a tall length` : 'Leg length fits';

@@ -75,6 +75,11 @@ const CATALOG = [
   P('vl-bucket', 'value', 'Rack Finds', 'Bucket hat', 9, null, { kind: 'hat', style: 'bucket' }, '#e63946', ['red', 'color-pop'], 'Off-price store'),
   P('vl-hoops', 'value', 'Rack Finds', 'Gold-tone hoops', 8, null, { kind: 'jewelry', style: 'hoops' }, '#d4af37', ['metallic'], 'Off-price store'),
 ];
+// Real products imported from retailer feeds (catalog-tools/import-feed.mjs).
+for (const p of window.REAL_PRODUCTS || []) CATALOG.push(p);
 const PRODUCT = Object.fromEntries(CATALOG.map((p) => [p.id, p]));
+// A product's sizes: the brand's own chart when the feed import had one, else the generic chart.
+const chartOf = (p) => p.chart || SIZE_CHART;
+const sizeLabels = (p) => (p.chart ? p.chart.map((c) => c.label) : TIERS[p.tier].sizes);
 const money = (v) => (v >= 100 ? `$${Math.round(v).toLocaleString('en-US')}` : `$${v.toFixed(2).replace(/\.00$/, '')}`);
 const priceOf = (p) => p.sale ?? p.price;

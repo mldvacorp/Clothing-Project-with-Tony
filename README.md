@@ -43,6 +43,14 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 - Local run: `cd trend-engine && npm install && node update-trends.mjs`. Sign in first with `ant auth login`, or set `ANTHROPIC_API_KEY`.
 - The included `data/trends.json` is a **starting set compiled by hand** from public SS27 coverage, with sources. The first engine run replaces it.
 
+### 5. Real products from retailer feeds (`catalog-tools/`)
+- `node catalog-tools/import-feed.mjs feeds/*.csv` reads product feeds in **Google Merchant Center format** (CSV, TSV or JSON): title, link, image_link, price, sale_price, brand, color, size, gender, product_type. Variants are grouped into one product with its sizes; out-of-stock rows are dropped.
+- Each product is understood from its title and category (dress, pencil skirt, wide-leg jeans, blazer, knee boots...), so it can be drawn on the body in its colour and pattern, tagged for the runway trends, and given a budget tier.
+- In the app, imported products show their **real product photo**, real price and sale price, the brand's own size labels, and a **Shop at <brand>** link. The search box finds a brand (for example "Zara") or an item.
+- `catalog-tools/feed-config.json` sets each brand's tier and its **size chart, copied from the brand's published size guide**, so size advice matches that brand's sizing.
+- `catalog-tools/sample-feed.csv` is a small example feed with a made-up brand.
+- **Getting feeds:** only use feeds you are licensed to use. Retailers publish them through affiliate networks, brand partnerships or licensed product-data providers. Zara has no public product feed; its creator programme is at ambassadors.zara.com. Copying a retailer's site (scraping) is usually against its terms.
+
 ## Going to production
 
 - **Real products:** connect retailer and affiliate feeds instead of `catalog.js`. Many designer and mid-range retailers offer feeds through affiliate networks (e.g. Rakuten, CJ, Impact); Walmart has an affiliate API; Burlington sells partly online. **Ross is in-store only**, so it can't be linked online. Map each product to a garment template (`g`) and tags. That part can also be automated with Claude.
@@ -65,6 +73,7 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 | `catalog.js` | Demo products, tiers, size chart |
 | `trends.js` | Trend scoring, trend looks, size recommendation |
 | `body.js` | Measurement dialog and on-device photo measuring |
+| `catalog-tools/` | Feed importer, brand tiers and size charts, sample feed |
 | `photo-body.js` | Photo cut-out, saved on the device, and the body geometry that lets clothes follow the photo |
 | `app.js` | App state and UI |
 | `data/trends.json` (`.js`) | Current trends, written by the trend engine |

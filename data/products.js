@@ -1,0 +1,1 @@
+window.REAL_PRODUCTS = [];

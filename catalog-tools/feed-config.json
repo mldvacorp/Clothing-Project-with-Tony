@@ -1,0 +1,19 @@
+{
+  "_readme": "Budget tier and shop name per brand, and each brand's size chart copied from its published size guide (body measurements in cm per size label). Brands not listed get a tier from price and the app's generic size chart.",
+  "priceTiers": { "midFrom": 40, "luxuryFrom": 400 },
+  "brands": {
+    "Example Label": {
+      "tier": "mid",
+      "retailer": "Example Label",
+      "sizeCharts": {
+        "women": [
+          { "label": "XS", "chest": 82, "waist": 64, "hips": 90 },
+          { "label": "S", "chest": 86, "waist": 68, "hips": 94 },
+          { "label": "M", "chest": 92, "waist": 74, "hips": 100 },
+          { "label": "L", "chest": 98, "waist": 80, "hips": 106 },
+          { "label": "XL", "chest": 106, "waist": 88, "hips": 114 }
+        ]
+      }
+    }
+  }
+}

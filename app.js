@@ -130,7 +130,9 @@ function renderItems() {
   const tab = TABS[activeTab];
   if (tab.me) return renderMe(box);
   const body = myBody();
-  let list = CATALOG.filter((p) => (prefs.tier === 'all' || p.tier === prefs.tier) && tab.filter(p));
+  const q = $('search').value.trim().toLowerCase();
+  let list = CATALOG.filter((p) => (prefs.tier === 'all' || p.tier === prefs.tier) && tab.filter(p)
+    && (!q || `${p.brand} ${p.retailer || ''} ${p.name}`.toLowerCase().includes(q)));
   if (tab.sort === 'trend') list = list.map((p) => ({ p, s: totalTrendScore(p) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.p);
   if (!list.length) box.innerHTML = '<p class="muted">Nothing here for this budget yet.</p>';
   for (const p of list) {
@@ -139,11 +141,15 @@ function renderItems() {
     const size = recommendSize(p, body).size ?? 2;
     const { svg, B } = renderFigure({ worn: { [p.slot]: { pid: p.id, size } }, skin: prefs.skin, hair: null }, 't' + p.id);
     const tr = trendsFor(p)[0];
-    b.innerHTML = `<svg viewBox="${cropFor(B, p)}" xmlns="http://www.w3.org/2000/svg">${svg}</svg>
+    const pic = p.image ? `<img class="photo" src="${p.image}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
+    b.innerHTML = `${pic}<svg viewBox="${cropFor(B, p)}" xmlns="http://www.w3.org/2000/svg"${pic ? ' style="display:none"' : ''}>${svg}</svg>
       <div class="badges">${prefs.tier === 'all' ? `<span class="badge tier-${p.tier}">${TIERS[p.tier].name}</span>` : ''}${p.sale ? `<span class="badge sale">−${Math.round((1 - p.sale / p.price) * 100)}%</span>` : ''}</div>
-      <span class="brand">${p.brand}${p.retailer ? ' · ' + p.retailer : ''}</span><span class="pname">${p.name}</span>
+      <span class="brand">${p.brand}${p.retailer && p.retailer !== p.brand ? ' · ' + p.retailer : ''}</span><span class="pname">${p.name}</span>
       <span class="price">${money(priceOf(p))}${p.sale ? `<s>${money(p.price)}</s>` : ''}</span>${tr ? `<span class="trendline">🔥 ${tr.name}</span>` : ''}`;
     b.onclick = () => wear(p);
+    const img = b.querySelector('img.photo');
+    const noPhoto = () => { img.remove(); b.querySelector('svg').style.display = ''; }; // no photo: show the drawing
+    if (img) { img.onerror = noPhoto; if (img.complete && !img.naturalWidth && img.src) noPhoto(); }
     box.appendChild(b);
   }
 }
@@ -210,11 +216,12 @@ function renderFit() {
     <div class="shape"><b>Body shape: ${shape.name}.</b> ${shape.tip}</div>
     <ul class="recs">${rows.map(({ s, p, w }) => {
       const rec = recommendSize(p, body);
-      if (rec.shoe !== undefined) return `<li data-slot="${s}"><b>${p.name}</b><span class="size">${rec.shoe || 'Add foot length'}</span></li>`;
-      if (rec.oneSize) return `<li data-slot="${s}"><b>${p.name}</b><span class="size">One size</span></li>`;
+      const shop = p.link ? ` <a class="shop" href="${p.link}" target="_blank" rel="noopener sponsored">Shop at ${p.retailer || p.brand} ↗</a>` : '';
+      if (rec.shoe !== undefined) return `<li data-slot="${s}"><b>${p.name}</b>${shop}<span class="size">${rec.shoe || 'Add foot length'}</span></li>`;
+      if (rec.oneSize) return `<li data-slot="${s}"><b>${p.name}</b>${shop}<span class="size">One size</span></li>`;
       const rep = fitReport(p, w.size, body);
-      return `<li data-slot="${s}" class="${selectedSlot === s ? 'on' : ''}"><b>${p.name}</b>
-        <div class="chips">${TIERS[p.tier].sizes.map((lab, i) => `<button class="chip ${i === w.size ? 'on' : ''} ${i === rec.size ? 'rec' : ''}" data-size="${i}" title="${i === rec.size ? 'Recommended for you' : ''}">${lab}${i === rec.size ? ' ★' : ''}</button>`).join('')}</div>
+      return `<li data-slot="${s}" class="${selectedSlot === s ? 'on' : ''}"><b>${p.name}</b>${shop}
+        <div class="chips">${sizeLabels(p).map((lab, i) => `<button class="chip ${i === w.size ? 'on' : ''} ${i === rec.size ? 'rec' : ''}" data-size="${i}" title="${i === rec.size ? 'Recommended for you' : ''}">${lab}${i === rec.size ? ' ★' : ''}</button>`).join('')}</div>
         <div class="tags">${rep.zones.map((z) => `<span class="tag ${z.status}">${ZONE_LABEL[z.zone]} ${z.status}</span>`).join('')}</div>
         ${rep.note ? `<span class="note">${rep.note}</span>` : ''}</li>`;
     }).join('') || '<li class="muted">Put something on to see your size.</li>'}</ul>`;
@@ -236,7 +243,7 @@ function renderWorn() {
   for (const s of rows) {
     const p = PRODUCT[worn[s].pid];
     const li = document.createElement('li');
-    li.innerHTML = `<span class="dot" style="background:${p.color}"></span><span>${p.name} <small class="muted">${p.brand}</small></span><span style="margin-left:auto">${money(priceOf(p))}</span><button class="x" title="Remove">✕</button>`;
+    li.innerHTML = `<span class="dot" style="background:${p.color}"></span><span>${p.link ? `<a href="${p.link}" target="_blank" rel="noopener sponsored">${p.name}</a>` : p.name} <small class="muted">${p.brand}</small></span><span style="margin-left:auto">${money(priceOf(p))}</span><button class="x" title="Remove">✕</button>`;
     li.querySelector('.x').onclick = () => { delete worn[s]; update(); renderItems(); };
     ul.appendChild(li);
   }
@@ -327,12 +334,15 @@ function downloadPNG() {
 }
 
 $('btn-style').onclick = styleMe;
+$('search').oninput = () => renderItems();
 $('btn-reset').onclick = () => { worn = {}; $('stage-caption').textContent = ''; update(); renderItems(); };
 $('btn-save').onclick = () => { const l = loadLooks(); l.unshift(structuredClone(currentLook())); saveLooks(l.slice(0, 24)); renderLooks(); };
 $('btn-png').onclick = downloadPNG;
 $('btn-body').onclick = openBodyDialog;
 initBodyUI(() => { if (MY_PHOTO) prefs.view = 'photo'; update(); renderItems(); renderTrends(); renderLooks(); });
 
+const realCount = (window.REAL_PRODUCTS || []).length;
+if (realCount) $('catalog-note').textContent = `${realCount} real products from retailer feeds, plus demo items (made-up brands).`;
 renderTiers();
 renderTabs();
 renderItems();

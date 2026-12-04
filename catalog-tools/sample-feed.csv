@@ -1,0 +1,13 @@
+id,item_group_id,title,description,link,image_link,price,sale_price,brand,color,size,gender,availability,product_type
+EX1-XS,EX1,Satin midi slip dress,Bias-cut satin,https://example.com/p/ex1,,59.90 USD,,Example Label,Lilac,XS,female,in stock,Women > Dresses
+EX1-S,EX1,Satin midi slip dress,Bias-cut satin,https://example.com/p/ex1,,59.90 USD,,Example Label,Lilac,S,female,in stock,Women > Dresses
+EX1-M,EX1,Satin midi slip dress,Bias-cut satin,https://example.com/p/ex1,,59.90 USD,,Example Label,Lilac,M,female,in stock,Women > Dresses
+EX1-L,EX1,Satin midi slip dress,Bias-cut satin,https://example.com/p/ex1,,59.90 USD,,Example Label,Lilac,L,female,in stock,Women > Dresses
+EX2-S,EX2,Oversize tailored blazer,,https://example.com/p/ex2,,89.90 USD,69.90 USD,Example Label,Black,S,female,in stock,Women > Blazers
+EX2-M,EX2,Oversize tailored blazer,,https://example.com/p/ex2,,89.90 USD,69.90 USD,Example Label,Black,M,female,in stock,Women > Blazers
+EX3-M,EX3,High-rise wide-leg jeans,,https://example.com/p/ex3,,45.90 USD,,Example Label,Mid blue denim,M,female,in stock,Women > Jeans
+EX4-M,EX4,Striped short sleeve t-shirt,,https://example.com/p/ex4,,17.90 USD,,Example Label,Ecru / navy,M,female,in stock,Women > T-shirts
+EX5-38,EX5,Leather knee-high boots,,https://example.com/p/ex5,,129.00 USD,,Example Label,Brown,38,female,in stock,Women > Shoes
+EX6-M,EX6,Cobalt pencil skirt,,https://example.com/p/ex6,,39.90 USD,,Example Label,Cobalt blue,M,female,in stock,Women > Skirts
+EX7-1,EX7,Gift card,,https://example.com/p/ex7,,25.00 USD,,Example Label,,,,in stock,Gift cards
+EX8-M,EX8,Ribbed tank top,,https://example.com/p/ex8,,12.99 USD,,Example Label,Red,M,female,out of stock,Women > Tops

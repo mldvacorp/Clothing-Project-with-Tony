@@ -18,11 +18,12 @@
       <button id="btn-png" title="Download as image">⤓ PNG</button>
     </div>
   </header>
-  <p class="demo-note">Demo catalog: the brands, products and prices are made up for prototyping. Trends: <span id="trend-stamp"></span></p>
+  <p class="demo-note"><span id="catalog-note">Demo catalog: the brands, products and prices are made up for prototyping.</span> Trends: <span id="trend-stamp"></span></p>
 
   <main class="layout">
     <section class="wardrobe">
       <nav id="tabs" class="tabs"></nav>
+      <input id="search" class="search" type="search" placeholder="Search brand or item, e.g. Zara, blazer" />
       <div id="items" class="items"></div>
     </section>
 
@@ -123,6 +124,7 @@
 
   <script src="figure.js"></script>
   <script src="garments.js"></script>
+  <script src="data/products.js"></script>
   <script src="catalog.js"></script>
   <script src="data/trends.js"></script>
   <script src="trends.js"></script>

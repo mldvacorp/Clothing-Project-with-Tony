@@ -63,6 +63,11 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 - `catalog-tools/sample-feed.csv` is a small example feed with a made-up brand.
 - **Getting feeds:** only use feeds you are licensed to use. Retailers publish them through affiliate networks, brand partnerships or licensed product-data providers. Zara has no public product feed; its creator programme is at ambassadors.zara.com. Copying a retailer's site (scraping) is usually against its terms.
 
+### 5b. Photo garments worn on the stage (`data/studio-products.js`)
+- A product with a `cut` record (a transparent cut-out photo plus anchor points for the shoulder seams or waistband and the hem) is worn as **the photo itself**: `photoGarment()` in `garments.js` scales the cut-out onto the body, and the chosen size widens or narrows it.
+- Six sample pieces are included (T-shirt, hoodie, biker jacket, jeans, wide trousers, trench coat). They are AI-generated on Higgsfield with no brand; the names and prices are placeholders.
+- The stage background is white by default; other colours are under Background.
+
 ### 6. AI virtual try-on with real product photos (`tryon.js`, `tryon-server/`)
 - With a saved photo and an item that has a real product photo, the **✨ AI try-on** button on the stage creates a picture of the subscriber wearing the actual product. Tops, bottoms, dresses and jackets are put on one at a time, each result feeding the next. Shoes and accessories are not in the picture.
 - The browser can't hold the provider's API key, so `tryon-server/server.mjs` (plain Node, no packages) serves the app and relays try-on requests. It keeps photos in memory only, never logs them, limits requests per hour, and serves only the app's own files.

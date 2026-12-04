@@ -370,3 +370,21 @@ function drawJewelry(B, g, color) {
   if (g.style === 'hoops') { const { cx, top: T, w, h: H } = B.head; return [-1, 1].map((s) => `<circle cx="${r1(cx + s * w * 0.52)}" cy="${r1(T + H * 0.74)}" r="${r1(w * 0.09)}" fill="none" stroke="${color}" stroke-width="1.4"/>`).join(''); }
   return `<path d="M${r1(CX - nW * 1.1)},${r1(L.neck + cm(0.5))} Q${CX},${r1(L.neck + cm(9))} ${r1(CX + nW * 1.1)},${r1(L.neck + cm(0.5))}" stroke="${color}" stroke-width="1.1" fill="none"/><circle cx="${CX}" cy="${r1(L.neck + cm(5))}" r="${r1(cm(0.8))}" fill="${color}"/>`;
 }
+
+// ---------- Photo garments ----------
+// A product with a `cut` record is worn as its own photo: the cut-out is scaled so its shoulder
+// seams (or waistband) and hem land on this body, with the chosen size's ease added to the width.
+function photoGarment(B, p, ease, underOuter, uid = '') {
+  const { L, cm } = B, c = p.cut, pants = p.g.kind === 'pants';
+  const [xl, xr, ya] = pants ? c.waist : c.sh;
+  const yTop = pants ? riseY(B, p.g.rise) : L.shoulder + cm(0.5);
+  const off = cm(offFor(pants ? ease.waist : ease.chest)) + (pants ? 0 : cm(p.g.fit === 'oversized' ? 3 : 1));
+  const halfW = B.half(pants ? yTop : L.shoulder) + off;
+  const hemY = pants ? hemYBottom(B, p.g.length) : ({ waist: L.waist + cm(2), highHip: L.highHip + cm(3), hip: L.hip, tunic: L.crotch + cm(5), knee: L.knee, calf: lerp(L.knee, L.calf, 0.7) }[c.to] || L.hip);
+  const sx = (2 * halfW) / (xr - xl), sy = (hemY - yTop) / (c.hem - ya);
+  const img = `<image href="${p.image}" x="${r1(CX - sx * (xl + xr) / 2)}" y="${r1(yTop - sy * ya)}" width="${r1(sx * c.w)}" height="${r1(sy * c.h)}" preserveAspectRatio="none"/>`;
+  if (!underOuter) return img;
+  // Under a jacket or coat only the body of the top shows, so its sleeves don't stick out past the jacket's.
+  const w = B.half(L.armpit) + cm(0.5);
+  return `<clipPath id="${uid}ut"><rect x="${r1(CX - w)}" y="0" width="${r1(2 * w)}" height="${FLOOR}"/></clipPath><g clip-path="url(#${uid}ut)">${img}</g>`;
+}

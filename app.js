@@ -47,15 +47,16 @@ function renderFigure(look, uid, opts = {}) {
     out.push(drawBodySkin(B, look.skin, uid), drawBaseLayer(B, uid), drawHeadAndNeck(B, look.skin, uid));
   }
   out.push(draw('shoes', (x) => (bootsOnTop(x.p, by.bottom) ? '' : drawShoes(B, x.p.g, paint.shoes, x.p.color))));
-  out.push(draw('bottom', (x) => (x.p.g.kind === 'pants' ? drawPants : drawSkirt)(B, x.p.g, paint.bottom, x.p.color, ease(x), uid)));
-  out.push(draw('top', (x) => drawTop(B, x.p.g, paint.top, x.p.color, ease(x), uid)));
+  const photo = (x) => photoGarment(B, x.p, ease(x)); // products with a photo cut-out are worn as the photo
+  out.push(draw('bottom', (x) => (x.p.cut ? photo(x) : (x.p.g.kind === 'pants' ? drawPants : drawSkirt)(B, x.p.g, paint.bottom, x.p.color, ease(x), uid))));
+  out.push(draw('top', (x) => (x.p.cut ? '' : drawTop(B, x.p.g, paint.top, x.p.color, ease(x), uid))));
   out.push(draw('dress', (x) => drawDress(B, x.p.g, paint.dress, x.p.color, ease(x), uid)));
   out.push(draw('belt', (x) => drawBelt(B, x.p.g, paint.belt, x.p.color, 0)));
-  out.push(draw('outer', (x) => drawOuter(B, x.p.g, paint.outer, x.p.color, ease(x), uid)));
+  out.push(draw('outer', (x) => (x.p.cut ? '' : drawOuter(B, x.p.g, paint.outer, x.p.color, ease(x), uid))));
   if (!opts.flat) out.push(usePhoto ? photoArms(B, uid) : drawArms(B, look.skin, uid));
-  out.push(draw('top', (x) => drawSleeves(B, x.p.g, paint.top, x.p.color, ease(x), uid)));
+  out.push(draw('top', (x) => (x.p.cut ? photoGarment(B, x.p, ease(x), !!by.outer, uid) : drawSleeves(B, x.p.g, paint.top, x.p.color, ease(x), uid))));
   out.push(draw('dress', (x) => drawSleeves(B, x.p.g, paint.dress, x.p.color, ease(x), uid)));
-  out.push(draw('outer', (x) => drawSleeves(B, { ...x.p.g, sleeve: x.p.g.sleeve || 'long' }, paint.outer, x.p.color, ease(x), uid, 0.8)));
+  out.push(draw('outer', (x) => (x.p.cut ? photo(x) : drawSleeves(B, { ...x.p.g, sleeve: x.p.g.sleeve || 'long' }, paint.outer, x.p.color, ease(x), uid, 0.8))));
   out.push(draw('shoes', (x) => (bootsOnTop(x.p, by.bottom) ? drawShoes(B, x.p.g, paint.shoes, x.p.color) : '')));
   out.push(draw('jewelry', (x) => (x.p.g.style === 'hoops' ? '' : drawJewelry(B, x.p.g, x.p.color))));
   out.push(draw('bag', (x) => drawBag(B, x.p.g, paint.bag, x.p.color)));
@@ -360,19 +361,20 @@ function saveLooks(l) { localStorage.setItem(STORE, JSON.stringify(l)); }
 function renderLooks() { renderOutfits(); }
 
 // Stage backgrounds (optional).
-const BACKGROUNDS = ['', '#f6ece8', '#ffffff', '#dfe7ee', '#e9e2f2', '#2b2c31', '#c9b8a3'];
+const BACKGROUNDS = ['#ffffff', '#f6ece8', '#dfe7ee', '#e9e2f2', '#c9b8a3', '#2b2c31', ''];
+const stageBg = () => prefs.bg ?? '#ffffff'; // white unless the subscriber picks another ('' is the dark default look)
 function renderBackgrounds() {
   const box = $('backgrounds');
   box.innerHTML = '';
   for (const c of BACKGROUNDS) {
     const b = document.createElement('button');
-    b.className = 'swatch' + ((prefs.bg || '') === c ? ' on' : '');
+    b.className = 'swatch' + (stageBg() === c ? ' on' : '');
     b.style.background = c || 'linear-gradient(135deg, #4a4b52, #2f3035)';
-    b.title = c ? c : 'Default';
+    b.title = c ? c : 'Dark';
     b.onclick = () => { prefs.bg = c; savePrefs(); renderBackgrounds(); };
     box.appendChild(b);
   }
-  $('stage').style.background = prefs.bg || '';
+  $('stage').style.background = stageBg();
 }
 
 function renderViewToggle() {

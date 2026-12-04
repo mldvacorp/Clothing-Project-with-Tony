@@ -423,10 +423,26 @@ async function startTryOn() {
   }
 }
 
+// The pre-generated fitted picture for what is being worn on the studio mannequin, if there is one.
+// A jacket or coat is shown in place of the top under it (the try-on model dresses one upper
+// piece), and a long coat is shown on its own.
+function fittedPicture(look) {
+  const F = window.FITTED?.[myDept()];
+  if (!F || photoView()) return null;
+  const upper = look.outer?.pid || look.top?.pid;
+  const ids = PRODUCT[upper]?.g.length === 'long' ? [upper] : [upper, look.bottom?.pid].filter(Boolean);
+  if (Object.keys(look).some((s) => !['top', 'outer', 'bottom'].includes(s))) return null;
+  const key = ids.sort().join('+') || 'bare';
+  return F.keys.includes(key) ? { src: `${F.base}${key}.webp`, w: F.w, h: F.h } : null;
+}
+
 function update() {
   renderViewToggle();
-  const pic = tryOnPicture(worn);
-  if (pic) {
+  const pic = tryOnPicture(worn), fitted = pic ? null : fittedPicture(worn);
+  if (fitted) {
+    $('figure').setAttribute('viewBox', `0 0 ${fitted.w} ${fitted.h}`);
+    $('figure').innerHTML = `<image href="${fitted.src}" x="0" y="0" width="${fitted.w}" height="${fitted.h}"/>`;
+  } else if (pic) {
     $('figure').setAttribute('viewBox', '0 0 300 560');
     $('figure').innerHTML = `<image href="${pic}" x="0" y="0" width="300" height="560" preserveAspectRatio="xMidYMid meet"/>`;
   } else {
@@ -441,7 +457,8 @@ function update() {
 
 function downloadPNG() {
   const pic = tryOnPicture(worn);
-  if (pic) { const a = document.createElement('a'); a.href = pic; a.download = 'my-ai-try-on.jpg'; a.target = '_blank'; a.rel = 'noopener'; a.click(); return; }
+  const ready = pic || fittedPicture(worn)?.src;
+  if (ready) { const a = document.createElement('a'); a.href = ready; a.download = pic ? 'my-ai-try-on.jpg' : 'my-outfit.webp'; a.target = '_blank'; a.rel = 'noopener'; a.click(); return; }
   const { svg, B } = renderFigure(currentLook(), 'png', { photo: true });
   const vb = figureViewBox(B).split(' ').map(Number);
   const W = 800, H = Math.round((W * vb[3]) / vb[2]);

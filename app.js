@@ -130,7 +130,7 @@ function renderDept() {
     b.onclick = () => {
       prefs.dept = b.dataset.d; savePrefs();
       if (TABS[activeTab]?.dept && TABS[activeTab].dept !== myDept()) activeTab = 0;
-      renderDept(); renderTabs(); renderItems(); renderTrends(); renderOutfits(); update();
+      update(); renderDept(); renderTabs(); renderItems(); renderTrends(); renderOutfits();
     };
   });
 }
@@ -227,7 +227,7 @@ function renderOutfits() {
   const card = (html, title, onclick) => { const b = document.createElement('button'); b.className = 'item board-card'; b.innerHTML = html; b.title = title; b.onclick = onclick; box.appendChild(b); return b; };
   card('<div class="board add"><span>＋</span><small>Save what I\'m wearing</small></div>', 'Save the current outfit', () => { if (Object.keys(worn).length) saveCurrentLook(); else $('stage-caption').textContent = 'Put something on first, then save it as an outfit.'; });
   loadLooks().forEach((look, i) => {
-    if (!Object.keys(look.worn).some((s) => PRODUCT[look.worn[s].pid])) return;
+    if (!Object.keys(look.worn).length || !Object.keys(look.worn).every((s) => PRODUCT[look.worn[s].pid] && inDept(PRODUCT[look.worn[s].pid], myDept()))) return;
     const b = card(`${boardHTML(look)}<span class="pname">My outfit</span><span class="price">${money(lookPrice(look.worn))}</span><span class="del" title="Delete">✕</span>`, 'Wear this outfit', () => wearLook(look));
     b.querySelector('.del').onclick = (e) => { e.stopPropagation(); const l = loadLooks(); l.splice(i, 1); saveLooks(l); renderLooks(); };
   });
@@ -236,7 +236,9 @@ function renderOutfits() {
     const look = { worn: buildLook(t, prefs.tier, body, myDept()) };
     if (!Object.keys(look.worn).length) continue;
     // With a small wardrobe several trends give the same outfit: show each outfit once.
-    const key = Object.values(look.worn).map((w) => w.pid).sort().join('+');
+    // Compare outfits by what the stage will show: one upper piece, and nothing under a long coat.
+    const up = look.worn.outer?.pid || look.worn.top?.pid, long = PRODUCT[up]?.g.length === 'long';
+    const key = (window.FITTED && !photoView() ? [up, long ? null : look.worn.bottom?.pid].filter(Boolean) : Object.values(look.worn).map((w) => w.pid)).sort().join('+');
     if (seen.has(key)) continue;
     seen.add(key);
     card(`${boardHTML(look)}<span class="trendline">${t.name}</span><span class="price">${money(lookPrice(look.worn))}</span>`, 'Wear this outfit',
@@ -291,7 +293,14 @@ function wear(p) {
     worn[p.slot] = { pid: p.id, size: recommendSize(p, myBody()).size ?? 2 };
     if (p.slot === 'dress') { delete worn.top; delete worn.bottom; }
     if (p.slot === 'top' || p.slot === 'bottom') delete worn.dress;
+    // The studio shows one upper piece with one lower piece: the piece just picked replaces what it cannot be worn with.
+    if (window.FITTED && !photoView()) {
+      if (p.slot === 'top') delete worn.outer;
+      if (p.slot === 'outer') delete worn.top;
+      if (p.slot === 'bottom' && PRODUCT[worn.outer?.pid]?.g.length === 'long') delete worn.outer;
+    }
   }
+  $('stage-caption').textContent = '';
   selectedSlot = p.slot;
   update();
   renderItems();
@@ -442,6 +451,18 @@ async function startTryOn() {
 // The pre-generated fitted picture for what is being worn on the studio mannequin, if there is one.
 // A jacket or coat is shown in place of the top under it (the try-on model dresses one upper
 // piece), and a long coat is shown on its own.
+// Keep what is worn to something the studio can show: pieces of this department only, one upper piece,
+// and nothing under a long coat. Without this, switching Male/Female or stacking pieces left stale clothes on.
+function tidyWorn() {
+  if (!window.FITTED || photoView()) return;
+  for (const s of Object.keys(worn)) {
+    const p = PRODUCT[worn[s].pid];
+    if (!p || !inDept(p, myDept()) || !['top', 'outer', 'bottom'].includes(s)) delete worn[s];
+  }
+  if (worn.outer && worn.top) delete worn.top;
+  if (PRODUCT[worn.outer?.pid]?.g.length === 'long') delete worn.bottom;
+}
+let stageLoad = 0;
 function fittedPicture(look) {
   const all = window.FITTED?.[myDept()];
   if (!all || photoView()) return null;
@@ -459,18 +480,29 @@ function fittedPicture(look) {
 }
 
 function update() {
+  tidyWorn();
   renderViewToggle();
   const pic = tryOnPicture(worn), fitted = pic ? null : fittedPicture(worn);
   if (fitted) {
-    $('figure').setAttribute('viewBox', `0 0 ${fitted.w} ${fitted.h}`);
-    $('figure').innerHTML = `<image href="${fitted.src}" x="0" y="0" width="${fitted.w}" height="${fitted.h}"/>`;
+    // Swap the picture only once it has loaded, so the stage never flashes empty or shows the wrong outfit.
+    const mine = ++stageLoad, show = () => {
+      if (mine !== stageLoad) return;
+      $('figure').setAttribute('viewBox', `0 0 ${fitted.w} ${fitted.h}`);
+      $('figure').innerHTML = `<image href="${fitted.src}" x="0" y="0" width="${fitted.w}" height="${fitted.h}"/>`;
+    };
+    const pre = new Image();
+    pre.onload = pre.onerror = show;
+    pre.src = fitted.src;
+    if (pre.complete || !$('figure').firstChild) show();
     const note = 'Shown on the medium body: this outfit has no picture for this body type yet.';
     if (fitted.standIn) $('stage-caption').textContent = note;
     else if ($('stage-caption').textContent === note) $('stage-caption').textContent = '';
   } else if (pic) {
+    stageLoad++;
     $('figure').setAttribute('viewBox', '0 0 300 560');
     $('figure').innerHTML = `<image href="${pic}" x="0" y="0" width="300" height="560" preserveAspectRatio="xMidYMid meet"/>`;
   } else {
+    stageLoad++;
     const { svg, B } = renderFigure(currentLook(), 'main', { photo: true });
     $('figure').setAttribute('viewBox', figureViewBox(B));
     $('figure').innerHTML = svg;

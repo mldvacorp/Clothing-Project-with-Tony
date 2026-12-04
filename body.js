@@ -238,15 +238,20 @@ const per = (k) => (k === 'weight' ? LB : IN); // metric units per imperial unit
 let pendingPhoto = null; // cut-out made by the last measuring, kept only if saved
 
 // welcome: the first screen a new subscriber sees, before they have a profile.
-// A profile needs measurements and the subscriber's photo. Until both exist the dialog is
-// the welcome screen: it cannot be closed, and the photo is the only way through.
+// A full profile is measurements plus the subscriber's photo. A visitor without one sees the welcome
+// screen and chooses: add a photo, or skip it and use the studio mannequins. The choice is remembered.
 const profileComplete = () => !!(loadBody() && MY_PHOTO);
-let photoRequired = false;
+const MANNEQUIN_KEY = 'dressup.mannequin.v1';
+const usesMannequins = () => { try { return localStorage.getItem(MANNEQUIN_KEY) === '1'; } catch { return false; } };
+const chooseMannequins = () => { try { localStorage.setItem(MANNEQUIN_KEY, '1'); } catch { /* still works for this visit */ } };
+let photoRequired = false; // nothing forces the photo any more; kept so the save step can still ask for one
 function openBodyDialog() {
   const dlg = document.getElementById('body-dialog');
-  const welcome = photoRequired = !profileComplete();
-  document.getElementById('intro-title').textContent = welcome ? 'Welcome. Let\'s create your profile' : 'Find your size';
-  dlg.querySelectorAll('.close, #go-manual, #keep-photo-row, #delete-body').forEach((e) => (e.hidden = welcome));
+  const welcome = !profileComplete();
+  document.getElementById('intro-title').textContent = welcome ? 'Welcome. How do you want to try clothes on?' : 'Find your size';
+  dlg.querySelectorAll('#keep-photo-row, #delete-body').forEach((e) => (e.hidden = welcome));
+  dlg.querySelectorAll('.close, #go-manual').forEach((e) => (e.hidden = false));
+  document.getElementById('go-mannequin').hidden = !welcome;
   if (welcome) document.getElementById('keep-photo').checked = true;
   showStep(welcome || !loadBody() ? 'intro' : 'form');
   fillForm(loadBody() || {});
@@ -293,7 +298,9 @@ function initBodyUI(onChange) {
   $('back-intro').onclick = () => showStep('intro');
   // While the photo is required, Escape must not close the welcome screen.
   dlg.addEventListener('cancel', (e) => { if (photoRequired) e.preventDefault(); });
-  dlg.addEventListener('close', () => { if (photoRequired && !profileComplete()) openBodyDialog(); });
+  // Closing the welcome screen without adding a photo means: use the mannequins.
+  dlg.addEventListener('close', () => { if (!profileComplete()) chooseMannequins(); });
+  $('go-mannequin').onclick = () => { clearPhotos(); chooseMannequins(); dlg.close(); };
   $('remeasure').onclick = () => showStep('intro');
   dlg.querySelectorAll('.close').forEach((b) => (b.onclick = () => { clearPhotos(); dlg.close(); }));
 

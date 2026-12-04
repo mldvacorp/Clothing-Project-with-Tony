@@ -559,6 +559,6 @@ renderTrends();
 renderLooks();
 renderBackgrounds();
 update();
-// Every profile is built from the subscriber's photo: without one, the app opens on the photo step.
-loadPhoto().then((p) => { if (p) { update(); renderLooks(); renderItems(); } if (!profileComplete()) openBodyDialog(); });
+// A new visitor is asked once: add a photo, or use the studio mannequins.
+loadPhoto().then((p) => { if (p) { update(); renderLooks(); renderItems(); } if (!profileComplete() && !usesMannequins()) openBodyDialog(); });
 initTryOn().then(() => renderViewToggle());

@@ -9,7 +9,7 @@ const prefs = Object.assign({ tier: 'all', dept: null, view: 'photo', skin: SKIN
 const savePrefs = () => localStorage.setItem(PREFS, JSON.stringify(prefs));
 
 let worn = {};          // slot -> { pid, size }
-let activeTab = 0;
+let activeTab = -1;     // which fold-out section of the wardrobe is open (-1: none)
 let selectedSlot = null;
 
 const myBody = () => loadBody() || (myDept() === 'm' ? DEFAULT_BODY_M : DEFAULT_BODY);
@@ -95,15 +95,14 @@ const currentLook = () => ({ worn, skin: prefs.skin, hair: myHair() });
 
 // ---------- Wardrobe ----------
 const TABS = [
-  { label: '✨ Outfits', boards: true },
   { label: '🔥 Trending', filter: () => true, sort: 'trend' },
-  { label: '% Offers', filter: (p) => p.sale },
-  { label: 'Tops', filter: (p) => p.slot === 'top' },
-  { label: 'Bottoms', filter: (p) => p.slot === 'bottom' },
-  { label: 'Dresses', filter: (p) => p.slot === 'dress', dept: 'w' },
-  { label: 'Outerwear', filter: (p) => p.slot === 'outer' },
-  { label: 'Shoes', filter: (p) => p.slot === 'shoes' },
-  { label: 'Accessories', filter: (p) => ['bag', 'belt', 'hat', 'glasses', 'jewelry'].includes(p.slot) },
+  { label: '🏷 Offers', filter: (p) => p.sale },
+  { label: '👚 Tops', filter: (p) => p.slot === 'top' },
+  { label: '👖 Bottoms', filter: (p) => p.slot === 'bottom' },
+  { label: '👗 Dresses', filter: (p) => p.slot === 'dress', dept: 'w' },
+  { label: '🧥 Outerwear', filter: (p) => p.slot === 'outer' },
+  { label: '👟 Shoes', filter: (p) => p.slot === 'shoes' },
+  { label: '🕶 Accessories', filter: (p) => ['bag', 'belt', 'hat', 'glasses', 'jewelry'].includes(p.slot) },
   { label: '👤 Me', me: true },
 ];
 
@@ -114,7 +113,7 @@ function renderTiers() {
     b.textContent = label;
     b.title = k === 'all' ? 'Every price level' : TIERS[k].blurb;
     b.className = prefs.tier === k ? 'on' : '';
-    b.onclick = () => { prefs.tier = k; savePrefs(); renderTiers(); renderItems(); renderTrends(); };
+    b.onclick = () => { prefs.tier = k; savePrefs(); renderTiers(); renderItems(); renderTrends(); renderOutfits(); };
     $('tiers').appendChild(b);
   }
 }
@@ -124,36 +123,43 @@ function renderDept() {
     b.className = myDept() === b.dataset.d ? 'on' : '';
     b.onclick = () => {
       prefs.dept = b.dataset.d; savePrefs();
-      if (TABS[activeTab].dept && TABS[activeTab].dept !== myDept()) activeTab = 0;
-      renderDept(); renderTabs(); renderItems(); renderTrends(); update();
+      if (TABS[activeTab]?.dept && TABS[activeTab].dept !== myDept()) activeTab = -1;
+      renderDept(); renderTabs(); renderItems(); renderTrends(); renderOutfits(); update();
     };
   });
 }
 
+// The wardrobe is a list of fold-out sections; the open one holds the item grid.
 function renderTabs() {
-  $('tabs').innerHTML = '';
+  const nav = $('tabs'), items = $('items');
+  items.remove();
+  nav.innerHTML = '';
   TABS.forEach((t, i) => {
     if (t.dept && t.dept !== myDept()) return;
     const b = document.createElement('button');
-    b.textContent = t.label;
+    b.innerHTML = `<span>${t.label}</span><i>⌄</i>`;
     b.className = i === activeTab ? 'active' : '';
-    b.onclick = () => { activeTab = i; renderTabs(); renderItems(); };
-    $('tabs').appendChild(b);
+    b.setAttribute('aria-expanded', i === activeTab);
+    b.onclick = () => { activeTab = i === activeTab ? -1 : i; renderTabs(); renderItems(); };
+    nav.appendChild(b);
+    if (i === activeTab) nav.appendChild(items);
   });
+  items.hidden = activeTab < 0;
+  if (activeTab < 0) nav.appendChild(items);
 }
 
 function renderItems() {
   const box = $('items');
   box.innerHTML = '';
   const tab = TABS[activeTab];
+  if (!tab) return;
   if (tab.me) return renderMe(box);
-  if (tab.boards) return renderBoards(box);
   const body = myBody();
   const q = $('search').value.trim().toLowerCase();
   let list = CATALOG.filter((p) => (prefs.tier === 'all' || p.tier === prefs.tier) && inDept(p, myDept()) && tab.filter(p)
     && (!q || `${p.brand} ${p.retailer || ''} ${p.name}`.toLowerCase().includes(q)));
   if (tab.sort === 'trend') list = list.map((p) => ({ p, s: totalTrendScore(p) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.p);
-  if (!list.length) box.innerHTML = '<p class="muted">Nothing here for this budget yet.</p>';
+  if (!list.length) box.innerHTML = `<p class="muted">${q ? 'Nothing matches your search here.' : 'Nothing here for this budget yet.'}</p>`;
   for (const p of list) {
     const b = document.createElement('button');
     b.className = 'item' + (worn[p.slot]?.pid === p.id ? ' on' : '');
@@ -194,14 +200,16 @@ function wearLook(look, caption) {
   update();
   renderItems();
 }
-function renderBoards(box) {
+function renderOutfits() {
+  const box = $('outfits');
+  box.innerHTML = '';
   pieceN = 0;
   const card = (html, title, onclick) => { const b = document.createElement('button'); b.className = 'item board-card'; b.innerHTML = html; b.title = title; b.onclick = onclick; box.appendChild(b); return b; };
-  card('<div class="board add"><span>＋</span><small>Save what I\'m wearing</small></div>', 'Save the current outfit', () => { if (Object.keys(worn).length) { saveCurrentLook(); renderItems(); } else $('stage-caption').textContent = 'Put something on first, then save it as an outfit.'; });
+  card('<div class="board add"><span>＋</span><small>Save what I\'m wearing</small></div>', 'Save the current outfit', () => { if (Object.keys(worn).length) saveCurrentLook(); else $('stage-caption').textContent = 'Put something on first, then save it as an outfit.'; });
   loadLooks().forEach((look, i) => {
     if (!Object.keys(look.worn).some((s) => PRODUCT[look.worn[s].pid])) return;
     const b = card(`${boardHTML(look)}<span class="pname">My outfit</span><span class="price">${money(lookPrice(look.worn))}</span><span class="del" title="Delete">✕</span>`, 'Wear this outfit', () => wearLook(look));
-    b.querySelector('.del').onclick = (e) => { e.stopPropagation(); const l = loadLooks(); l.splice(i, 1); saveLooks(l); renderLooks(); renderItems(); };
+    b.querySelector('.del').onclick = (e) => { e.stopPropagation(); const l = loadLooks(); l.splice(i, 1); saveLooks(l); renderLooks(); };
   });
   const body = myBody();
   for (const t of window.TRENDS?.trends || []) {
@@ -346,18 +354,22 @@ function styleMe() {
 // ---------- Saved looks ----------
 function loadLooks() { try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch { return []; } }
 function saveLooks(l) { localStorage.setItem(STORE, JSON.stringify(l)); }
-function renderLooks() {
-  const looks = loadLooks(), box = $('looks');
-  box.innerHTML = looks.length ? '' : '<p class="muted">No saved looks yet.</p>';
-  looks.forEach((look, i) => {
-    const d = document.createElement('div');
-    d.className = 'look';
-    const { svg, B } = renderFigure(look, 'l' + i, { photo: true });
-    d.innerHTML = `<svg viewBox="${figureViewBox(B)}" xmlns="http://www.w3.org/2000/svg">${svg}</svg><button class="del" title="Delete">✕</button>`;
-    d.onclick = () => { worn = structuredClone(look.worn); update(); renderItems(); };
-    d.querySelector('.del').onclick = (e) => { e.stopPropagation(); looks.splice(i, 1); saveLooks(looks); renderLooks(); };
-    box.appendChild(d);
-  });
+function renderLooks() { renderOutfits(); }
+
+// Stage backgrounds (optional).
+const BACKGROUNDS = ['', '#f6ece8', '#ffffff', '#dfe7ee', '#e9e2f2', '#2b2c31', '#c9b8a3'];
+function renderBackgrounds() {
+  const box = $('backgrounds');
+  box.innerHTML = '';
+  for (const c of BACKGROUNDS) {
+    const b = document.createElement('button');
+    b.className = 'swatch' + ((prefs.bg || '') === c ? ' on' : '');
+    b.style.background = c || 'linear-gradient(135deg, #4a4b52, #2f3035)';
+    b.title = c ? c : 'Default';
+    b.onclick = () => { prefs.bg = c; savePrefs(); renderBackgrounds(); };
+    box.appendChild(b);
+  }
+  $('stage').style.background = prefs.bg || '';
 }
 
 function renderViewToggle() {
@@ -412,6 +424,7 @@ function update() {
   }
   renderFit();
   renderWorn();
+  $('worn-count').textContent = Object.keys(worn).length || '';
 }
 
 function downloadPNG() {
@@ -420,7 +433,7 @@ function downloadPNG() {
   const { svg, B } = renderFigure(currentLook(), 'png', { photo: true });
   const vb = figureViewBox(B).split(' ').map(Number);
   const W = 800, H = Math.round((W * vb[3]) / vb[2]);
-  const doc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.join(' ')}" width="${W}" height="${H}"><rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="#f6ece8"/>${svg}</svg>`;
+  const doc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.join(' ')}" width="${W}" height="${H}"><rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="${prefs.bg || '#f6ece8'}"/>${svg}</svg>`;
   const img = new Image();
   img.onload = () => {
     const cv = document.createElement('canvas');
@@ -435,13 +448,13 @@ function downloadPNG() {
 }
 
 $('btn-style').onclick = styleMe;
-$('search').oninput = () => renderItems();
+$('search').oninput = () => { if (activeTab < 0) { activeTab = 0; renderTabs(); } renderItems(); };
 $('btn-reset').onclick = () => { worn = {}; $('stage-caption').textContent = ''; update(); renderItems(); };
 function saveCurrentLook() { const l = loadLooks(); l.unshift(structuredClone(currentLook())); saveLooks(l.slice(0, 24)); renderLooks(); }
-$('btn-save').onclick = () => { saveCurrentLook(); if (TABS[activeTab].boards) renderItems(); };
+$('btn-save').onclick = () => { if (Object.keys(worn).length) saveCurrentLook(); else $('stage-caption').textContent = 'Put something on first, then save the look.'; };
 $('btn-png').onclick = downloadPNG;
 $('btn-body').onclick = openBodyDialog;
-initBodyUI(() => { if (MY_PHOTO) prefs.view = 'photo'; prefs.dept = null; savePrefs(); if (TABS[activeTab].dept && TABS[activeTab].dept !== myDept()) activeTab = 0; renderDept(); renderTabs(); update(); renderItems(); renderTrends(); renderLooks(); });
+initBodyUI(() => { if (MY_PHOTO) prefs.view = 'photo'; prefs.dept = null; savePrefs(); if (TABS[activeTab]?.dept && TABS[activeTab].dept !== myDept()) activeTab = -1; renderDept(); renderTabs(); update(); renderItems(); renderTrends(); renderLooks(); });
 
 const realCount = (window.REAL_PRODUCTS || []).length;
 if (realCount) $('catalog-note').textContent = `${realCount} real products from retailer feeds, plus demo items (made-up brands).`;
@@ -451,6 +464,7 @@ renderTabs();
 renderItems();
 renderTrends();
 renderLooks();
+renderBackgrounds();
 update();
 loadPhoto().then((p) => { if (p) { update(); renderLooks(); renderItems(); } });
 initTryOn().then(() => renderViewToggle());

@@ -9,48 +9,37 @@
 <body>
   <header class="topbar">
     <h1>Dress Up Studio</h1>
-    <div class="tiers" id="dept" role="group" aria-label="Department"><button data-d="w">Women</button><button data-d="m">Men</button></div>
-    <div class="tiers" id="tiers" role="group" aria-label="Shopping budget"></div>
     <div class="actions">
-      <button id="btn-body" class="primary" title="Your measurements">📏 My fit</button>
-      <button id="btn-style" title="Build a trending look in your budget">✨ Style me</button>
-      <button id="btn-reset" title="Take everything off">↺ Reset</button>
-      <button id="btn-save" title="Save this look">♡ Save</button>
+      <button id="btn-body" title="Your photo and measurements">📏 My fit</button>
+      <button id="btn-style" title="Build a trending look in your budget">🎲 Style me</button>
       <button id="btn-png" title="Download as image">⤓ PNG</button>
     </div>
   </header>
-    <p class="demo-note"><span id="catalog-note">Demo catalog: the brands, products and prices are made up for prototyping.</span> Trends: <span id="trend-stamp"></span></p>
 
   <main class="layout">
-    <section class="wardrobe">
-      <nav id="tabs" class="tabs"></nav>
-      <input id="search" class="search" type="search" placeholder="Search brand or item, e.g. Zara, blazer" />
-      <div id="items" class="items"></div>
-    </section>
-
-    <section class="stage">
-      <div id="view-toggle" class="view-toggle" hidden><button data-v="photo">My photo</button><button data-v="model">Model</button><button data-v="ai" hidden title="See the real product photos on your photo">✨ AI try-on</button></div>
-      <svg id="figure" xmlns="http://www.w3.org/2000/svg"></svg>
-      <div id="stage-caption" class="stage-caption"></div>
+    <section class="stage-col">
+      <div class="stage" id="stage">
+        <div id="view-toggle" class="view-toggle" hidden><button data-v="photo">My photo</button><button data-v="model">Model</button><button data-v="ai" hidden title="See the real product photos on your photo">✨ AI try-on</button></div>
+        <svg id="figure" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div id="stage-caption" class="stage-caption"></div>
+      </div>
+      <button id="btn-save" class="save-look" title="Save this look to your outfits">Save look ♡</button>
     </section>
 
     <aside class="side">
-      <div class="panel">
-        <h2>Size &amp; fit</h2>
-        <div id="fit"></div>
+      <div class="side-top">
+        <div class="tiers" id="dept" role="group" aria-label="Department"><button data-d="m">Male</button><button data-d="w">Female</button></div>
+        <button id="btn-reset" class="link" title="Take everything off">Reset</button>
       </div>
-      <div class="panel">
-        <h2>Wearing <span id="total" class="total"></span></h2>
-        <ul id="worn" class="worn"></ul>
-      </div>
-      <div class="panel">
-        <h2>Runway trends</h2>
-        <div id="trends"></div>
-      </div>
-      <div class="panel">
-        <h2>Saved looks</h2>
-        <div id="looks" class="looks"><p class="muted">No saved looks yet.</p></div>
-      </div>
+      <div class="tiers wide" id="tiers" role="group" aria-label="Shopping budget"></div>
+      <div id="outfits" class="outfits" aria-label="Outfits"></div>
+      <input id="search" class="search" type="search" placeholder="Search brand or item, e.g. Zara, blazer" />
+      <nav id="tabs" class="acc"><div id="items" class="items"></div></nav>
+      <details class="acc-d"><summary>📏 Size &amp; fit</summary><div id="fit"></div></details>
+      <details class="acc-d"><summary>👕 Wearing <span id="worn-count" class="count"></span><span id="total" class="total"></span></summary><ul id="worn" class="worn"></ul></details>
+      <details class="acc-d" id="trends-box"><summary>🔥 Runway trends</summary><div id="trends"></div></details>
+      <details class="acc-d"><summary>▦ Background <span class="count">Optional</span></summary><div id="backgrounds" class="swatches"></div></details>
+      <p class="demo-note"><span id="catalog-note">Demo catalog: the brands, products and prices are made up for prototyping.</span> Trends: <span id="trend-stamp"></span></p>
     </aside>
   </main>
 

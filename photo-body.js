@@ -51,7 +51,7 @@ function makePhotoModel(F, widthAt) {
   const im = g.getImageData(0, 0, full.width, full.height);
   for (let y = 0; y < full.height; y++) for (let x = 0; x < full.width; x++) {
     const m = F.mask[(y + y0) * F.w + (x + x0)];
-    im.data[(y * full.width + x) * 4 + 3] = Math.round(255 * Math.min(1, Math.max(0, (m - 0.3) / 0.4)));
+    im.data[(y * full.width + x) * 4 + 3] = Math.round(255 * Math.min(1, Math.max(0, (m - 0.55) / 0.35))) // tight edge: no fringe of the old background;
   }
   g.putImageData(im, 0, 0);
   const out = document.createElement('canvas');

@@ -40,8 +40,9 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 - Menswear has its own demo catalogue at all three budgets, its own size chart and labels (IT 44–54 for luxury, XS–XXL otherwise), and trend looks built only from men's pieces. The men's model has a male build, face and short hair.
 - Feed imports read the feed's `gender` column to set the department.
 
-### 3c. Outfit boards
-- The **Outfits** tab (opened first) shows whole outfits as flat-lay cards: clothes on the left, shoes, bag and accessories on the right. One tap puts the outfit on the subscriber.
+### 3c. Layout and outfit boards
+- Dark studio layout: a large stage on the left with **Save look** under it, and one side panel on the right with Male / Female, budget, the outfit grid, fold-out wardrobe sections, Size & fit, Wearing, Runway trends and an optional stage background.
+- The **outfit grid** at the top of the side panel shows whole outfits as flat-lay cards: clothes on the left, shoes, bag and accessories on the right. One tap puts the outfit on the subscriber.
 - It lists the subscriber's saved outfits (the ＋ card saves what they are wearing) and one outfit per runway trend for their budget and department.
 - Pieces with a real product photo show the photo; demo pieces are drawn.
 

@@ -10,50 +10,54 @@
   <header class="topbar">
     <h1>Dress Up Studio</h1>
     <div class="actions">
-      <button id="btn-body" class="primary" title="Your measurements">📏 My fit</button>
+      <button id="btn-body" title="Your measurements">📏 My fit</button>
       <button id="btn-random" title="Random outfit">🎲 Randomize</button>
-      <button id="btn-reset" title="Take everything off">↺ Reset</button>
-      <button id="btn-save" title="Save this look">♡ Save look</button>
       <button id="btn-png" title="Download as image">⤓ PNG</button>
     </div>
   </header>
 
   <main class="layout">
-    <section class="wardrobe">
-      <nav id="tabs" class="tabs"></nav>
-      <div id="items" class="items"></div>
-    </section>
-
-    <section class="stage">
-      <svg id="figure" viewBox="0 0 300 600" xmlns="http://www.w3.org/2000/svg"></svg>
+    <section class="studio">
+      <div class="stage" id="stage">
+        <svg id="figure" viewBox="0 0 300 600" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <div class="dock">
+        <div id="looks" class="looks"></div>
+        <button id="btn-save" class="cta" title="Save this look">Save look <span>♡</span></button>
+      </div>
     </section>
 
     <aside class="side">
-      <div class="panel">
-        <h2>Size &amp; fit</h2>
-        <div id="fit"></div>
-      </div>
-      <div class="panel">
-        <h2>Model</h2>
+      <div class="side-head">
         <div id="figure-pick" class="seg"></div>
+        <button id="btn-reset" class="link" title="Take everything off">Reset</button>
       </div>
-      <div class="panel">
-        <h2>Skin tone</h2>
-        <div id="skin" class="swatches"></div>
+
+      <div class="card">
+        <div id="presets" class="presets"></div>
       </div>
-      <div class="panel">
-        <h2>Color: <span id="color-target">—</span></h2>
-        <div id="palette" class="swatches"></div>
-        <label class="custom">Custom <input type="color" id="custom-color" /></label>
-      </div>
-      <div class="panel">
-        <h2>Wearing</h2>
-        <ul id="worn" class="worn"></ul>
-      </div>
-      <div class="panel">
-        <h2>Saved looks</h2>
-        <div id="looks" class="looks"><p class="muted">No saved looks yet.</p></div>
-      </div>
+
+      <div id="cats"></div>
+
+      <details class="acc">
+        <summary><span>🎨 Color <small id="color-target"></small></span></summary>
+        <div class="acc-body">
+          <div id="palette" class="swatches"></div>
+          <label class="custom">Custom <input type="color" id="custom-color" /></label>
+        </div>
+      </details>
+      <details class="acc">
+        <summary><span>📏 Size &amp; fit</span></summary>
+        <div class="acc-body"><div id="fit"></div></div>
+      </details>
+      <details class="acc">
+        <summary><span>👕 Wearing <small id="worn-count"></small></span></summary>
+        <div class="acc-body"><ul id="worn" class="worn"></ul></div>
+      </details>
+      <details class="acc">
+        <summary><span>🖼 Background</span><em>Optional</em></summary>
+        <div class="acc-body"><div id="bg-pick" class="swatches"></div></div>
+      </details>
     </aside>
   </main>
 

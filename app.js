@@ -64,30 +64,77 @@ function randomize() {
 // ---------- UI ----------
 const $ = (id) => document.getElementById(id);
 
-function renderTabs() {
-  $('tabs').innerHTML = '';
-  TABS.forEach((t, i) => {
+// Product-style picture of one item (no body), for the wardrobe cards.
+function itemArt(item, color, uid) {
+  const art = (item.back ? item.back(color) : '') + item.draw(color);
+  return art.replace(/id="stripeclip"|url\(#stripeclip\)/g, (m) => m.replace('stripeclip', 'stripeclip' + uid));
+}
+
+const CATS = [
+  { label: 'Outerwear', icon: '🧥', slots: ['outer'] }, { label: 'Tops', icon: '👚', slots: ['top'] },
+  { label: 'Sets', icon: '👗', slots: ['dress'] }, { label: 'Bottoms', icon: '👖', slots: ['bottom'] },
+  { label: 'Shoes', icon: '👟', slots: ['shoes'] }, { label: 'Accessories', icon: '🕶', slots: ['hat', 'glasses', 'necklace', 'bag'] },
+  { label: 'Hair', icon: '💇', slots: ['hair'] },
+];
+function renderCats() {
+  const box = $('cats');
+  box.innerHTML = '';
+  for (const cat of CATS) {
+    const d = document.createElement('details');
+    d.className = 'acc';
+    d.innerHTML = `<summary><span>${cat.icon} ${cat.label}</span></summary><div class="acc-body"><div class="items"></div></div>`;
+    for (const item of ITEMS.filter((i) => cat.slots.includes(i.slot))) {
+      const b = document.createElement('button');
+      b.className = 'item';
+      b.dataset.id = item.id;
+      b.title = item.name;
+      b.innerHTML = `<svg viewBox="${item.vb}" xmlns="http://www.w3.org/2000/svg">${itemArt(item, item.color, 't' + item.id)}</svg><span>${item.name}</span>`;
+      b.onclick = () => wear(item);
+      d.querySelector('.items').appendChild(b);
+    }
+    box.appendChild(d);
+  }
+}
+
+// Ready-made outfits shown as cards at the top of the wardrobe.
+const PRESETS = [
+  [['top-tee', '#ffffff'], ['bot-jeans', '#2f3e66'], ['shoe-sneaker', '#ffffff'], ['acc-bag', '#8d5524']],
+  [['top-sweater', '#f2e8cf'], ['bot-skirt', '#8a8492'], ['shoe-boots', '#111111'], ['acc-shades', '#1b1b1b']],
+  [['dress-party', '#111111'], ['shoe-heels', '#111111'], ['acc-pearls', '#f7f3ea']],
+  [['top-shirt', '#ffffff'], ['bot-wide', '#2b2b33'], ['out-blazer', '#22223b'], ['shoe-heels', '#111111']],
+  [['top-crop', '#a7d8de'], ['bot-shorts', '#d9c7a3'], ['shoe-sandals', '#c68b59'], ['hat-sun', '#e9d8a6']],
+  [['top-stripe', '#2f3e66'], ['bot-leggings', '#2b2b33'], ['out-denim', '#6c8ebf'], ['shoe-sneaker', '#ffffff']],
+  [['dress-sun', '#ffd36e'], ['shoe-sandals', '#c68b59'], ['acc-tote', '#f1faee']],
+  [['top-tank', '#f4a3b5'], ['bot-maxi', '#ff6b9a'], ['out-cardigan', '#f2e8cf'], ['shoe-heels', '#e63946']],
+  [['dress-gown', '#c1121f'], ['shoe-heels', '#111111'], ['acc-necklace', '#d4af37']],
+].map((p) => Object.fromEntries(p.map(([id, color]) => [byId[id].slot, { id, color }])));
+function renderPresets() {
+  const box = $('presets');
+  box.innerHTML = '';
+  PRESETS.forEach((worn, i) => {
     const b = document.createElement('button');
-    b.textContent = t.label;
-    b.className = i === activeTab ? 'active' : '';
-    b.onclick = () => { activeTab = i; renderTabs(); renderItems(); };
-    $('tabs').appendChild(b);
+    b.className = 'preset';
+    b.title = Object.values(worn).map((w) => byId[w.id].name).join(', ');
+    const art = LAYERS.map((slot) => (worn[slot] ? itemArt(byId[worn[slot].id], worn[slot].color, 'p' + i + slot) : '')).join('');
+    b.innerHTML = `<svg viewBox="50 20 200 560" xmlns="http://www.w3.org/2000/svg">${art}</svg>`;
+    b.onclick = () => { state = { figure: state.figure, skin: state.skin, worn: structuredClone(worn) }; colorSlot = worn.dress ? 'dress' : 'top'; update(); };
+    box.appendChild(b);
   });
 }
 
-function renderItems() {
-  const box = $('items');
-  box.innerHTML = '';
-  for (const item of ITEMS.filter((i) => TABS[activeTab].slots.includes(i.slot))) {
+const BACKGROUNDS = [['Dark', '#14171b'], ['Graphite', '#3a3e46'], ['Studio grey', '#c9ccd1'], ['White', '#ffffff'], ['Blush', '#f6e8ef']];
+let stageBg = BACKGROUNDS[0][1];
+function renderBgPick() {
+  $('bg-pick').innerHTML = '';
+  for (const [label, c] of BACKGROUNDS) {
     const b = document.createElement('button');
-    b.className = 'item';
-    b.dataset.id = item.id;
-    const thumb = { skin: '#f1e4da', worn: { [item.slot]: { id: item.id, color: item.color } } };
-    b.innerHTML = `<svg viewBox="${item.vb}" xmlns="http://www.w3.org/2000/svg">${render(thumb, 't' + item.id)}</svg><span>${item.name}</span>`;
-    b.onclick = () => wear(item);
-    box.appendChild(b);
+    b.className = 'swatch' + (stageBg === c ? ' on' : '');
+    b.style.background = c;
+    b.title = label;
+    b.onclick = () => { stageBg = c; renderBgPick(); };
+    $('bg-pick').appendChild(b);
   }
-  markWorn();
+  $('stage').style.background = stageBg;
 }
 
 function markWorn() {
@@ -98,17 +145,8 @@ function markWorn() {
 }
 
 function renderSwatches() {
-  $('skin').innerHTML = '';
-  for (const c of SKINS) {
-    const b = document.createElement('button');
-    b.className = 'swatch' + (state.skin === c ? ' on' : '');
-    b.style.background = c;
-    b.title = 'Skin tone';
-    b.onclick = () => { state.skin = c; update(); };
-    $('skin').appendChild(b);
-  }
   const cur = colorSlot === 'skin' ? state.skin : state.worn[colorSlot]?.color;
-  $('color-target').textContent = state.worn[colorSlot] ? `${SLOTS.find((s) => s.key === colorSlot).label} — ${byId[state.worn[colorSlot].id].name}` : 'pick an item';
+  $('color-target').textContent = state.worn[colorSlot] ? byId[state.worn[colorSlot].id].name : 'pick an item first';
   $('palette').innerHTML = '';
   for (const c of PALETTE) {
     const b = document.createElement('button');
@@ -145,7 +183,7 @@ function saveLooks(l) { localStorage.setItem(STORE, JSON.stringify(l)); }
 function renderLooks() {
   const looks = loadLooks();
   const box = $('looks');
-  box.innerHTML = looks.length ? '' : '<p class="muted">No saved looks yet.</p>';
+  box.innerHTML = '';
   looks.forEach((look, i) => {
     const d = document.createElement('div');
     d.className = 'look';
@@ -192,7 +230,7 @@ function renderFit() {
   box.querySelectorAll('.recs li[data-slot]').forEach((li) => (li.onclick = () => { colorSlot = li.dataset.slot; update(); }));
 }
 
-const FIGURES = [['woman', 'Woman'], ['man', 'Man'], ['classic', 'Cartoon']];
+const FIGURES = [['man', 'Male'], ['woman', 'Female']];
 function renderFigurePick() {
   $('figure-pick').innerHTML = '';
   for (const [key, label] of FIGURES) {
@@ -215,14 +253,14 @@ function update() {
   markWorn();
   renderSwatches();
   renderWorn();
+  $('worn-count').textContent = Object.keys(state.worn).length || '';
 }
 
 function downloadPNG() {
   const m = stageOpts().morph;
   const top = Math.min(0, Math.floor(FOOT_Y - FOOT_Y * (m?.sy || 1) - 10));
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${top} 300 ${600 - top}" width="600" height="${Math.round((600 - top) * 2)}">
-    <defs><radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f6e8ef"/><stop offset="1" stop-color="#eedbe5"/></radialGradient></defs>
-    <rect y="${top}" width="300" height="${600 - top}" fill="url(#bg)"/>${render(state, 'png', { morph: m })}</svg>`;
+    <rect y="${top}" width="300" height="${600 - top}" fill="${stageBg}"/>${render(state, 'png', { morph: m })}</svg>`;
   const img = new Image();
   img.onload = () => {
     const cv = document.createElement('canvas');
@@ -244,7 +282,8 @@ $('btn-body').onclick = openBodyDialog;
 initBodyUI(update);
 $('custom-color').oninput = (e) => setColor(e.target.value);
 
-renderTabs();
-renderItems();
+renderCats();
+renderPresets();
+renderBgPick();
 renderLooks();
 update();

@@ -30,7 +30,12 @@ GARMENTS = {
 }
 with open(os.path.join(HERE, "trend-garments.json")) as f:
     GARMENTS.update(json.load(f))
-MANNEQUINS = {"w": "female.png", "m": "male.png"}
+# One mannequin per department and body type. The medium ("regular") body keeps the plain folder name.
+BODIES = ["slim", "lean", "regular", "full", "plus"]
+MANNEQUINS = {}
+for _d in ("w", "m"):
+    for _b in BODIES:
+        MANNEQUINS[_d if _b == "regular" else f"{_d}-{_b}"] = os.path.join("bodies", f"{_d}-{_b}.png")
 
 
 def on_white(path):
@@ -45,7 +50,7 @@ def main():
     ap.add_argument("--weights-dir", required=True)
     ap.add_argument("--steps", type=int, default=30, help="20 fast, 30 balanced, 50 best quality")
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--only", choices=list(MANNEQUINS), help="generate one department only")
+    ap.add_argument("--only", choices=list(MANNEQUINS), help="generate one mannequin only, e.g. w, m-plus")
     ap.add_argument("--force", action="store_true", help="regenerate pictures that already exist")
     args = ap.parse_args()
 
@@ -57,10 +62,11 @@ def main():
                     garment_photo_type=g["photo"], num_timesteps=args.steps, seed=args.seed).images[0]
 
     made = 0
-    for dept, mannequin in MANNEQUINS.items():
-        if args.only and dept != args.only:
+    for folder, mannequin in MANNEQUINS.items():
+        dept = folder[0]
+        if args.only and folder != args.only:
             continue
-        out_dir = os.path.join(ROOT, "looks", dept)
+        out_dir = os.path.join(ROOT, "looks", folder)
         os.makedirs(out_dir, exist_ok=True)
         path = lambda key: os.path.join(out_dir, key + ".webp")
         todo = lambda key: args.force or not os.path.exists(path(key))
@@ -69,7 +75,7 @@ def main():
             nonlocal made
             im.save(path(key), "WEBP", quality=92)
             made += 1
-            print("wrote", dept, key, flush=True)
+            print("wrote", folder, key, flush=True)
 
         mine = [k for k, g in GARMENTS.items() if g["dept"] in (dept, "u")]
         uppers = [k for k in mine if GARMENTS[k]["category"] == "tops"]

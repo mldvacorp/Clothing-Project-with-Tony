@@ -133,6 +133,20 @@ function renderDept() {
   });
 }
 
+// Body type of the studio mannequin, slim to plus. Medium is the original mannequin.
+const BODY_TYPES = [['slim', 'Slim'], ['lean', 'Lean'], ['regular', 'Medium'], ['full', 'Full'], ['plus', 'Plus']];
+function renderBodies() {
+  const box = $('bodies');
+  box.innerHTML = '';
+  for (const [key, label] of BODY_TYPES) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.className = (prefs.body || 'regular') === key ? 'on' : '';
+    b.onclick = () => { prefs.body = key; savePrefs(); renderBodies(); update(); };
+    box.appendChild(b);
+  }
+}
+
 // The wardrobe is a list of fold-out sections; the open one holds the item grid.
 function renderTabs() {
   const nav = $('tabs'), items = $('items');
@@ -432,13 +446,19 @@ async function startTryOn() {
 // A jacket or coat is shown in place of the top under it (the try-on model dresses one upper
 // piece), and a long coat is shown on its own.
 function fittedPicture(look) {
-  const F = window.FITTED?.[myDept()];
-  if (!F || photoView()) return null;
+  const all = window.FITTED?.[myDept()];
+  if (!all || photoView()) return null;
+  const body = all[prefs.body] ? prefs.body : 'regular';
   const upper = look.outer?.pid || look.top?.pid;
   const ids = PRODUCT[upper]?.g.length === 'long' ? [upper] : [upper, look.bottom?.pid].filter(Boolean);
   if (Object.keys(look).some((s) => !['top', 'outer', 'bottom'].includes(s))) return null;
   const key = ids.sort().join('+') || 'bare';
-  return F.keys.includes(key) ? { src: `${F.base}${key}.webp`, w: F.w, h: F.h } : null;
+  // Use this body type's picture; until it has been generated, show the regular body's and say so.
+  for (const b of [body, 'regular']) {
+    const F = all[b];
+    if (F && F.keys.includes(key)) return { src: `${F.base}${key}.webp`, w: F.w, h: F.h, standIn: b !== body };
+  }
+  return null;
 }
 
 function update() {
@@ -447,6 +467,9 @@ function update() {
   if (fitted) {
     $('figure').setAttribute('viewBox', `0 0 ${fitted.w} ${fitted.h}`);
     $('figure').innerHTML = `<image href="${fitted.src}" x="0" y="0" width="${fitted.w}" height="${fitted.h}"/>`;
+    const note = 'Shown on the medium body: this outfit has no picture for this body type yet.';
+    if (fitted.standIn) $('stage-caption').textContent = note;
+    else if ($('stage-caption').textContent === note) $('stage-caption').textContent = '';
   } else if (pic) {
     $('figure').setAttribute('viewBox', '0 0 300 560');
     $('figure').innerHTML = `<image href="${pic}" x="0" y="0" width="300" height="560" preserveAspectRatio="xMidYMid meet"/>`;
@@ -500,6 +523,7 @@ const realCount = (window.REAL_PRODUCTS || []).length;
 if (realCount) $('catalog-note').textContent = PHOTO_ONLY ? `${realCount} photo products. Sample pieces are AI-generated placeholders, not real brands.` : `${realCount} real products from retailer feeds, plus demo items (made-up brands).`;
 renderTiers();
 renderDept();
+renderBodies();
 renderTabs();
 renderItems();
 renderTrends();

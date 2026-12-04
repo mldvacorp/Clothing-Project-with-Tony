@@ -10,9 +10,9 @@
   <header class="topbar">
     <h1>Dress Up Studio</h1>
     <div class="actions">
-      <button id="btn-body" title="Your photo and measurements">📏 My fit</button>
-      <button id="btn-style" title="Build a trending look in your budget">🎲 Style me</button>
-      <button id="btn-png" title="Download as image">⤓ PNG</button>
+      <button id="btn-body" title="Your photo and measurements">My fit</button>
+      <button id="btn-style" title="Build a trending look in your budget">Style me</button>
+      <button id="btn-png" title="Download as image">Download</button>
     </div>
   </header>
 
@@ -27,19 +27,29 @@
     </section>
 
     <aside class="side">
-      <div class="side-top">
-        <div class="tiers" id="dept" role="group" aria-label="Department"><button data-d="m">Male</button><button data-d="w">Female</button></div>
-        <button id="btn-reset" class="link" title="Take everything off">Reset</button>
+      <div class="side-head">
+        <h2>Wardrobe</h2>
+        <button id="btn-reset" class="link" title="Take everything off">Reset outfit</button>
       </div>
-      <div class="tiers wide" id="bodies" role="group" aria-label="Body type"></div>
-      <div class="tiers wide" id="tiers" role="group" aria-label="Shopping budget"></div>
-      <div id="outfits" class="outfits" aria-label="Outfits"></div>
-      <input id="search" class="search" type="search" placeholder="Search brand or item, e.g. Zara, blazer" />
-      <nav id="tabs" class="acc"><div id="items" class="items"></div></nav>
-      <details class="acc-d"><summary>📏 Size &amp; fit</summary><div id="fit"></div></details>
-      <details class="acc-d"><summary>👕 Wearing <span id="worn-count" class="count"></span><span id="total" class="total"></span></summary><ul id="worn" class="worn"></ul></details>
-      <details class="acc-d" id="trends-box"><summary>🔥 Runway trends</summary><div id="trends"></div></details>
-      <details class="acc-d"><summary>▦ Background <span class="count">Optional</span></summary><div id="backgrounds" class="swatches"></div></details>
+      <div class="controls">
+        <span class="ctl-label">Model</span>
+        <div class="tiers wide" id="dept" role="group" aria-label="Department"><button data-d="m">Male</button><button data-d="w">Female</button></div>
+        <span class="ctl-label">Body</span>
+        <div class="tiers wide" id="bodies" role="group" aria-label="Body type"></div>
+        <span class="ctl-label">Budget</span>
+        <div class="tiers wide" id="tiers" role="group" aria-label="Shopping budget"></div>
+      </div>
+      <input id="search" class="search" type="search" placeholder="Search brand or item" />
+      <nav id="tabs" class="chips-nav" aria-label="Categories"></nav>
+      <div class="grid-head"><span id="items-count"></span></div>
+      <div id="items" class="items"></div>
+      <div id="outfits" class="outfits" aria-label="Outfits" hidden></div>
+      <div class="sections">
+        <details class="acc-d"><summary>Size &amp; fit</summary><div id="fit"></div></details>
+        <details class="acc-d"><summary>Wearing <span id="worn-count" class="count"></span><span id="total" class="total"></span></summary><ul id="worn" class="worn"></ul></details>
+        <details class="acc-d" id="trends-box"><summary>Runway trends</summary><div id="trends"></div></details>
+        <details class="acc-d"><summary>Background</summary><div id="backgrounds" class="swatches"></div></details>
+      </div>
       <p class="demo-note"><span id="catalog-note">Demo catalog: the brands, products and prices are made up for prototyping.</span> Trends: <span id="trend-stamp"></span></p>
     </aside>
   </main>

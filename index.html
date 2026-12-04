@@ -9,14 +9,16 @@
 <body>
   <header class="topbar">
     <h1>Dress Up Studio</h1>
+    <div class="tiers" id="tiers" role="group" aria-label="Shopping budget"></div>
     <div class="actions">
       <button id="btn-body" class="primary" title="Your measurements">📏 My fit</button>
-      <button id="btn-random" title="Random outfit">🎲 Randomize</button>
+      <button id="btn-style" title="Build a trending look in your budget">✨ Style me</button>
       <button id="btn-reset" title="Take everything off">↺ Reset</button>
-      <button id="btn-save" title="Save this look">♡ Save look</button>
+      <button id="btn-save" title="Save this look">♡ Save</button>
       <button id="btn-png" title="Download as image">⤓ PNG</button>
     </div>
   </header>
+  <p class="demo-note">Demo catalog: the brands, products and prices are made up for prototyping. Trends: <span id="trend-stamp"></span></p>
 
   <main class="layout">
     <section class="wardrobe">
@@ -25,7 +27,8 @@
     </section>
 
     <section class="stage">
-      <svg id="figure" viewBox="0 0 300 600" xmlns="http://www.w3.org/2000/svg"></svg>
+      <svg id="figure" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="stage-caption" class="stage-caption"></div>
     </section>
 
     <aside class="side">
@@ -34,17 +37,12 @@
         <div id="fit"></div>
       </div>
       <div class="panel">
-        <h2>Skin tone</h2>
-        <div id="skin" class="swatches"></div>
-      </div>
-      <div class="panel">
-        <h2>Color: <span id="color-target">—</span></h2>
-        <div id="palette" class="swatches"></div>
-        <label class="custom">Custom <input type="color" id="custom-color" /></label>
-      </div>
-      <div class="panel">
-        <h2>Wearing</h2>
+        <h2>Wearing <span id="total" class="total"></span></h2>
         <ul id="worn" class="worn"></ul>
+      </div>
+      <div class="panel">
+        <h2>Runway trends</h2>
+        <div id="trends"></div>
       </div>
       <div class="panel">
         <h2>Saved looks</h2>
@@ -58,7 +56,7 @@
 
     <section class="step" data-step="intro">
       <h2>Find your size</h2>
-      <p>Take two photos (front and side) and we work out your chest, waist, hips and leg length, then recommend a size for every item and show how it fits.</p>
+      <p>Take two photos (front and side) and we work out your chest, waist, hips and leg length. Your avatar takes your real shape, and every item shows your size and how it fits you.</p>
       <ul class="privacy">
         <li>🔒 <b>Your photos never leave this device.</b> They are measured in your browser and deleted right after. Only the numbers are saved, on this device.</li>
         <li>👕 <b>No need to undress.</b> Fitted clothes such as leggings and a tank top work well. Avoid baggy clothes.</li>
@@ -99,6 +97,8 @@
         <select id="unit"><option value="cm">cm</option><option value="in">inches</option></select>
       </label>
       <div class="grid">
+        <label class="field">Body <span><select id="m-sex"><option value="f">Female shape</option><option value="m">Male shape</option></select></span></label>
+        <span></span>
         <label class="field">Height <span><input type="number" id="m-height" step="0.1" /> <i class="unit-label">cm</i></span></label>
         <label class="field">Chest / bust <span><input type="number" id="m-chest" step="0.1" /> <i class="unit-label">cm</i></span></label>
         <label class="field">Waist <span><input type="number" id="m-waist" step="0.1" /> <i class="unit-label">cm</i></span></label>
@@ -114,7 +114,11 @@
     </section>
   </dialog>
 
-  <script src="items.js"></script>
+  <script src="figure.js"></script>
+  <script src="garments.js"></script>
+  <script src="catalog.js"></script>
+  <script src="data/trends.js"></script>
+  <script src="trends.js"></script>
   <script src="body.js"></script>
   <script src="app.js"></script>
 </body>

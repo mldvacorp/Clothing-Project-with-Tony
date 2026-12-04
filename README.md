@@ -1,6 +1,8 @@
 # Dress Up Studio
 
-A browser dress-up game: pick hair, tops, bottoms, dresses, outerwear, shoes and accessories for a character, recolor anything, and save or download your looks.
+A dress-up and fit app. Shoppers get an avatar with **their real body shape**, try on clothes at **their budget** (Luxury, Mid-range or Value), see **which size fits and how it fits**, and get outfits built from **the latest runway trends** in Paris, Milan, New York and London.
+
+![The same body in three sizes](docs/size-fit.png)
 
 ## Run it
 
@@ -10,40 +12,55 @@ No build step. Open `index.html` in a browser, or serve the folder:
 python3 -m http.server 8000   # then visit http://localhost:8000
 ```
 
-## Features
+## What's inside
 
-- 40+ hand-drawn SVG items across 10 slots (hair, top, bottom, dress, outerwear, shoes, hat, glasses, neck, bag)
-- Click an item to wear it, click again to take it off; dresses replace top + bottom
-- Recolor whatever you last picked from the palette or a custom color picker
-- 6 skin tones
-- 🎲 Randomize an outfit
-- ♡ Save looks (stored in your browser) and click a saved look to wear it again
-- ⤓ Download the current outfit as a PNG
-- 📏 **My fit**: measure your body from a front photo and a side photo (or type in your measurements). Every item then gets a size recommendation and a tight / good / loose check for chest, waist and hips, a leg-length note for trousers, an EU shoe size, and the avatar takes on your shape.
+### 1. A realistic body built from measurements (`figure.js`)
+- The avatar is built from the person's **height, chest, waist, hips and inside leg** (and a female or male body shape). Proportions follow standard anthropometric ratios: head about 13% of height, shoulders at about 81.5%, waist at about 62%, and so on.
+- Front widths come from each circumference, treating the cross-section as an ellipse with typical width-to-depth ratios from body-scan studies. So a pear, hourglass, apple or rectangle body is drawn with that real shape, not just a stretched figure.
+- The body type is classified with the FFIT method (hourglass, pear, inverted triangle, apple or rectangle) and comes with styling tips.
+- There are 8 skin tones and 6 hair styles, and the avatar always wears a neutral base layer.
 
-## Body measuring and privacy
+### 2. Clothes that fit the body (`garments.js`)
+- Every garment is described by its parameters (neckline, sleeve, length, rise, leg shape, skirt shape, fit, fabric pattern) and **built around that person's body edges**.
+- The chosen size sets the **ease** (garment minus body, in cm) in each area. Too small is drawn skin-tight with strain lines. Too big hangs loose with drape folds. Relaxed fits hang straight from the bust. Switching a size (for example US 2, US 8-10 or US 18) visibly changes the fit.
+- Each worn item gets a **recommended size ★** and a tight / good / loose check for chest, waist and hips, plus a trouser-length note and an EU shoe size.
+- Measurements can come from **two photos, measured on the device** (MediaPipe pose and body outline, never uploaded), or be typed in. See *Privacy* below.
 
-- Photos are processed **only in the browser**, using [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) (pose and body outline). They are never uploaded or saved, and are deleted as soon as the measurements are made.
-- Only the numbers (height, chest, waist, hips, inside leg, foot length) are stored, in the browser's `localStorage`. "Delete my measurements" removes them.
-- Users must confirm they are 18+ and consent before the photo step. Fitted clothes are enough; underwear is not required.
-- Method: your height sets the scale. The front photo gives body widths and the side photo gives depths at the chest, waist and hips. Each circumference is estimated as an ellipse. Expect results within a few cm, so users can check and edit every value.
-- The size chart (`SIZES`) and per-item fit data (`ITEM_FIT`) in `body.js` are generic placeholders. Replace them with each brand's real size charts.
+### 3. Three shopper tiers (`catalog.js`)
+- **Luxury**: designer houses (IT sizes). **Mid-range**: premium high-street labels (US sizes). **Value**: big-box and off-price stores (S/M/L).
+- Offers (sale prices), an outfit total, and **"Get the look"**: every trend priced as a full outfit at each tier.
+- ⚠️ The catalog is **demo data**: the brands, products and prices are fictional.
+
+### 4. AI trend engine (`trend-engine/`, `data/trends.json`)
+- `trend-engine/update-trends.mjs` uses **Claude (claude-opus-5-5) with web search** to research the latest Paris, Milan, New York and London shows and how the trends are reaching retail. It turns the research into structured data: trends, momentum, colours, matching catalog tags, a tip per budget tier, and sources.
+- Every source URL is checked against the actual web search results. Trends without a verified source are dropped, and a weak run keeps the previous data.
+- The app ranks products by trend (🔥 Trending tab) and builds outfits from a trend for the chosen budget (**✨ Style me**, or **Wear it** on a trend).
+- `.github/workflows/update-trends.yml` runs the engine every Monday and daily during fashion-week months, then commits the new data. **Setup:** add an `ANTHROPIC_API_KEY` repository secret (Settings → Secrets and variables → Actions).
+- Local run: `cd trend-engine && npm install && node update-trends.mjs`. Sign in first with `ant auth login`, or set `ANTHROPIC_API_KEY`.
+- The included `data/trends.json` is a **starting set compiled by hand** from public SS27 coverage, with sources. The first engine run replaces it.
+
+## Going to production
+
+- **Real products:** connect retailer and affiliate feeds instead of `catalog.js`. Many designer and mid-range retailers offer feeds through affiliate networks (e.g. Rakuten, CJ, Impact); Walmart has an affiliate API; Burlington sells partly online. **Ross is in-store only**, so it can't be linked online. Map each product to a garment template (`g`) and tags. That part can also be automated with Claude.
+- **Brand size charts:** replace the generic `SIZE_CHART` with each brand's chart and garment measurements.
+- **Accuracy:** test the photo measuring against tape measurements on real people before relying on it.
+
+## Privacy
+
+- Photos are processed **only in the browser** and are never uploaded or stored. Only the numbers are kept (in `localStorage`), and "Delete my measurements" removes them.
+- Users must confirm they are 18+ and give consent before the photo step. Fitted clothes are enough; underwear is not required.
+- Let users **choose** their budget tier. Never label people by income.
 
 ## Files
 
-- `index.html`: page layout
-- `style.css`: styles
-- `items.js`: the character and every clothing item, drawn as SVG
-- `app.js`: game state, wardrobe UI, saving and export
-- `body.js`: measurements, photo measuring, size recommendations and fit display
-
-## Adding clothes
-
-Add an entry to `ITEMS` in `items.js`:
-
-```js
-{ id: 'top-hoodie', slot: 'top', name: 'Hoodie', color: '#888888', vb: VB.top,
-  draw: (c) => `<path d="..." fill="${c}"/>` }
-```
-
-The figure is drawn on a 300 × 600 canvas. `draw(color)` returns SVG markup; an optional `back(color)` draws a layer behind the body (used for long hair).
+| File | What it does |
+|---|---|
+| `index.html`, `style.css` | Page and styles |
+| `figure.js` | Body model, skin, face, hair, body-shape classification |
+| `garments.js` | Clothing drawn on the body, fabric patterns, fit visuals |
+| `catalog.js` | Demo products, tiers, size chart |
+| `trends.js` | Trend scoring, trend looks, size recommendation |
+| `body.js` | Measurement dialog and on-device photo measuring |
+| `app.js` | App state and UI |
+| `data/trends.json` (`.js`) | Current trends, written by the trend engine |
+| `trend-engine/` | AI trend research script |

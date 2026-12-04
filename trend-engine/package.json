@@ -1,0 +1,13 @@
+{
+  "name": "dressup-trend-engine",
+  "private": true,
+  "type": "module",
+  "description": "Researches the latest runway coverage with Claude and web search, and writes data/trends.json for the app.",
+  "scripts": {
+    "update": "node update-trends.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "zod": "^4.6.7"
+  }
+}

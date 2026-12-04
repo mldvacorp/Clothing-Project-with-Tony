@@ -7,106 +7,8 @@ const BODY_STORE = 'dressup.body.v1';
 const MP_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task';
 
-// Body measurements the drawn mannequin represents.
-const BASE_BODY = { height: 168, chest: 88, waist: 70, hips: 96 };
-
-// Generic size chart: the BODY measurements (cm) each size is cut for.
-const SIZES = [
-  { name: 'XS', chest: 82, waist: 64, hips: 88 },
-  { name: 'S', chest: 88, waist: 70, hips: 94 },
-  { name: 'M', chest: 94, waist: 76, hips: 100 },
-  { name: 'L', chest: 102, waist: 84, hips: 108 },
-  { name: 'XL', chest: 110, waist: 92, hips: 116 },
-  { name: 'XXL', chest: 118, waist: 100, hips: 124 },
-];
-// How far (cm) body may be above (tight) or below (loose) the chart before we flag it.
-const FIT_RULES = { fitted: { tight: 2, loose: -4 }, regular: { tight: 3, loose: -7 }, relaxed: { tight: 6, loose: -14 } };
-const ITEM_FIT = {
-  'top-tee': { zones: ['chest'], style: 'regular' },
-  'top-tank': { zones: ['chest'], style: 'fitted' },
-  'top-crop': { zones: ['chest'], style: 'fitted' },
-  'top-sweater': { zones: ['chest'], style: 'relaxed' },
-  'top-shirt': { zones: ['chest', 'waist'], style: 'regular' },
-  'top-stripe': { zones: ['chest'], style: 'regular' },
-  'bot-jeans': { zones: ['waist', 'hips'], style: 'regular', inseam: 81 },
-  'bot-shorts': { zones: ['waist', 'hips'], style: 'regular' },
-  'bot-skirt': { zones: ['waist', 'hips'], style: 'fitted' },
-  'bot-maxi': { zones: ['waist'], style: 'relaxed' },
-  'bot-leggings': { zones: ['waist', 'hips'], style: 'fitted', inseam: 76, stretch: true },
-  'bot-wide': { zones: ['waist', 'hips'], style: 'relaxed', inseam: 82 },
-  'dress-sun': { zones: ['chest', 'waist'], style: 'relaxed' },
-  'dress-party': { zones: ['chest', 'waist', 'hips'], style: 'fitted' },
-  'dress-gown': { zones: ['chest', 'waist'], style: 'fitted' },
-  'dress-shirt': { zones: ['chest', 'waist', 'hips'], style: 'regular' },
-  'out-denim': { zones: ['chest'], style: 'regular', layer: 3 },
-  'out-coat': { zones: ['chest', 'hips'], style: 'relaxed', layer: 4 },
-  'out-cardigan': { zones: ['chest'], style: 'relaxed', layer: 2 },
-  'out-blazer': { zones: ['chest', 'waist'], style: 'fitted', layer: 2 },
-};
-const ZONE_LABEL = { chest: 'Chest', waist: 'Waist', hips: 'Hips' };
-
 function loadBody() { try { return JSON.parse(localStorage.getItem(BODY_STORE)); } catch { return null; } }
 function saveBody(b) { if (b) localStorage.setItem(BODY_STORE, JSON.stringify(b)); else localStorage.removeItem(BODY_STORE); }
-
-// ---------- Size recommendation ----------
-function recommend(itemId, body) {
-  const item = byId[itemId];
-  if (item.slot === 'shoes') {
-    if (!body.foot) return { note: 'Add your foot length to get a shoe size' };
-    return { size: `EU ${Math.round((body.foot + 1.5) * 1.5)}`, zones: [] };
-  }
-  const fit = ITEM_FIT[itemId];
-  if (!fit) return null;
-  const extra = fit.layer || 0; // outerwear goes over other clothes
-  const rule = FIT_RULES[fit.style];
-  let best = null;
-  for (const s of SIZES) {
-    // Being squeezed is worse than a bit of room, so tight costs double.
-    const cost = fit.zones.reduce((sum, z) => { const d = body[z] + extra - s[z]; return sum + (d > 0 ? 2 * d : -d); }, 0);
-    if (!best || cost < best.cost) best = { s, cost };
-  }
-  const zones = fit.zones.map((z) => {
-    const d = body[z] + extra - best.s[z];
-    const status = d > rule.tight ? 'tight' : d < rule.loose ? 'loose' : 'good';
-    return { zone: z, status, diff: Math.round(d) };
-  });
-  let note = '';
-  if (fit.inseam && body.inseam) {
-    const d = Math.round(fit.inseam - body.inseam);
-    if (d > 3 && !fit.stretch) note = `About ${d} cm long in the leg, so it will bunch or need hemming`;
-    else if (d < -3) note = `About ${-d} cm short in the leg`;
-    else note = 'Leg length fits';
-  }
-  return { size: best.s.name, zones, note, style: fit.style };
-}
-
-// Transform that reshapes the mannequin (and everything it wears) to the body.
-function morph(body) {
-  if (!body) return { sx: 1, sy: 1 };
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const sx = clamp((body.chest / BASE_BODY.chest + body.waist / BASE_BODY.waist + body.hips / BASE_BODY.hips) / 3, 0.8, 1.35);
-  const sy = clamp(body.height / BASE_BODY.height, 0.85, 1.15);
-  return { sx, sy };
-}
-const FOOT_Y = 565;
-function morphAttr(m) { return `transform="translate(150 ${FOOT_Y}) scale(${m.sx} ${m.sy}) translate(-150 -${FOOT_Y})"`; }
-
-// Coloured fit tags drawn next to the figure for one item.
-function fitOverlay(rec, m) {
-  if (!rec || !rec.zones || !rec.zones.length) return '';
-  const Y = { chest: 195, waist: 258, hips: 305 };
-  const C = { good: '#2a9d8f', tight: '#e63946', loose: '#4a6fa5' };
-  const W = { good: 'good', tight: 'tight', loose: 'loose' };
-  return rec.zones.map(({ zone, status }) => {
-    const y = FOOT_Y - (FOOT_Y - Y[zone]) * m.sy;
-    const xEdge = 150 + 38 * m.sx;
-    return `<g font-family="system-ui,sans-serif" font-size="10">
-      <line x1="${xEdge}" y1="${y}" x2="232" y2="${y}" stroke="${C[status]}" stroke-width="1.2" stroke-dasharray="2 2"/>
-      <circle cx="${xEdge}" cy="${y}" r="2.5" fill="${C[status]}"/>
-      <rect x="232" y="${y - 9}" width="64" height="18" rx="9" fill="${C[status]}"/>
-      <text x="264" y="${y + 3.5}" fill="#fff" text-anchor="middle">${ZONE_LABEL[zone]} · ${W[status]}</text></g>`;
-  }).join('');
-}
 
 // ---------- Photo measuring (runs entirely on this device) ----------
 let landmarkerPromise = null;
@@ -223,7 +125,7 @@ async function measureFromPhotos(frontFile, sideFile, heightCm) {
   // Same heights in the side photo, matched as a fraction of body height.
   const scx = (S.P[11].x + S.P[12].x + S.P[23].x + S.P[24].x) / 4;
   const toSide = (y) => S.top + ((y - F.top) / fH) * sH;
-  const out = { height: heightCm, source: 'photo' };
+  const out = { height: heightCm, source: 'photo', sex: document.getElementById('m-sex').value };
   const lines = { front: [], side: [] };
   for (const z of ['chest', 'waist', 'hips']) {
     const a = widthAt(rows[z]), b = S.span(toSide(rows[z]), scx);
@@ -295,6 +197,7 @@ function showStep(name) {
 }
 
 function fillForm(b) {
+  document.getElementById('m-sex').value = b.sex || 'f';
   for (const [k] of FIELDS) {
     const v = b[k];
     document.getElementById('m-' + k).value = v ? (unit === 'in' ? (v / IN).toFixed(1) : Math.round(v)) : '';
@@ -302,7 +205,7 @@ function fillForm(b) {
   document.querySelectorAll('.unit-label').forEach((e) => (e.textContent = unit));
 }
 function readForm() {
-  const b = {};
+  const b = { sex: document.getElementById('m-sex').value };
   for (const [k, , req] of FIELDS) {
     const raw = parseFloat(document.getElementById('m-' + k).value);
     if (!raw) { if (req) return null; continue; }

@@ -24,7 +24,11 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 - Every garment is described by its parameters (neckline, sleeve, length, rise, leg shape, skirt shape, fit, fabric pattern) and **built around that person's body edges**.
 - The chosen size sets the **ease** (garment minus body, in cm) in each area. Too small is drawn skin-tight with strain lines. Too big hangs loose with drape folds. Relaxed fits hang straight from the bust. Switching a size (for example US 2, US 8-10 or US 18) visibly changes the fit.
 - Each worn item gets a **recommended size ★** and a tight / good / loose check for chest, waist and hips, plus a trouser-length note and an EU shoe size.
-- Measurements can come from **two photos, measured on the device** (MediaPipe pose and body outline, never uploaded), or be typed in. See *Privacy* below.
+- Subscribers enter **height and weight and add a full-body photo** (a side photo is optional and makes chest, waist and hips more accurate). The photo is measured on the device (MediaPipe pose and body outline, never uploaded). Weight sets how deep the body is front to back when there is no side photo. Measurements can also be typed in. See *Privacy* below.
+
+### 2b. Try clothes on your own photo (`photo-body.js`)
+- If the subscriber agrees, the front photo is cut out from its background and becomes their model: clothes are drawn on the real photo, following the real outline found in it (row by row), with the real arms and hands kept in front. A **My photo / Model** switch is on the stage.
+- Best results: fitted clothes or underwear, facing the camera, arms a little away from the body. Loose clothes in the photo show around the edges of the new clothes.
 
 ### 3. Three shopper tiers (`catalog.js`)
 - **Luxury**: designer houses (IT sizes). **Mid-range**: premium high-street labels (US sizes). **Value**: big-box and off-price stores (S/M/L).
@@ -47,7 +51,7 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 
 ## Privacy
 
-- Photos are processed **only in the browser** and are never uploaded or stored. Only the numbers are kept (in `localStorage`), and "Delete my measurements" removes them.
+- Photos are processed **only in the browser** and are never uploaded. If the subscriber chooses *Use my front photo as my model*, a cut-out of it is kept **on this device only** (IndexedDB); "Delete my photo" (Me tab) or "Delete my measurements" removes it. Otherwise photos are discarded after measuring. Measurements are kept in `localStorage`.
 - Users must confirm they are 18+ and give consent before the photo step. Fitted clothes are enough; underwear is not required.
 - Let users **choose** their budget tier. Never label people by income.
 
@@ -61,6 +65,7 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 | `catalog.js` | Demo products, tiers, size chart |
 | `trends.js` | Trend scoring, trend looks, size recommendation |
 | `body.js` | Measurement dialog and on-device photo measuring |
+| `photo-body.js` | Photo cut-out, saved on the device, and the body geometry that lets clothes follow the photo |
 | `app.js` | App state and UI |
 | `data/trends.json` (`.js`) | Current trends, written by the trend engine |
 | `trend-engine/` | AI trend research script |

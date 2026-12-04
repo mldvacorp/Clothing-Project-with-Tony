@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 const SKINS = ['#f6dcc9', '#efc9a8', '#e0ad85', '#c98e62', '#a8714a', '#8a5636', '#6b3f27', '#4a2a1a'];
 const HAIR_COLORS = ['#120c0a', '#2a1d18', '#4a3226', '#6b4630', '#a5713f', '#d6b06e', '#b5523b', '#8c8c8c', '#6b3fa0'];
 
-const prefs = Object.assign({ tier: 'all', skin: SKINS[1], hair: { style: 'long', color: '#4a3226' } }, JSON.parse(localStorage.getItem(PREFS) || '{}'));
+const prefs = Object.assign({ tier: 'all', view: 'photo', skin: SKINS[1], hair: { style: 'long', color: '#4a3226' } }, JSON.parse(localStorage.getItem(PREFS) || '{}'));
 const savePrefs = () => localStorage.setItem(PREFS, JSON.stringify(prefs));
 
 let worn = {};          // slot -> { pid, size }
@@ -19,9 +19,13 @@ const BOOTS = (p) => p.g.style && p.g.style.startsWith('boot');
 // Boots go over skirts and skinny trousers, but under any other trouser leg.
 const bootsOnTop = (shoe, bottom) => BOOTS(shoe) && !(bottom && bottom.p.g.kind === 'pants' && bottom.p.g.leg !== 'skinny');
 
+// Main views use the subscriber's own photo when they kept one; thumbnails use the drawn model.
+const photoView = () => !!(MY_PHOTO && loadBody() && prefs.view === 'photo');
+
 function renderFigure(look, uid, opts = {}) {
   const body = opts.body || myBody();
-  const B = buildBody(body);
+  const usePhoto = opts.photo && photoView();
+  const B = usePhoto ? buildPhotoBody(body, MY_PHOTO) : buildBody(body);
   const items = Object.entries(look.worn).map(([slot, w]) => ({ slot, w, p: PRODUCT[w.pid] })).filter((x) => x.p);
   const by = Object.fromEntries(items.map((x) => [x.slot, x]));
   let defs = figureDefs(uid, look.skin);
@@ -34,22 +38,25 @@ function renderFigure(look, uid, opts = {}) {
   const ease = (x) => easeFor(x.p, x.w.size ?? 2, body);
   const draw = (slot, fn) => (by[slot] ? fn(by[slot]) : '');
   const out = [defs];
-  if (look.hair) out.push(drawHair(B, look.hair.style, look.hair.color, uid, 'back'));
-  out.push(drawBodySkin(B, look.skin, uid), drawBaseLayer(B, uid), drawHeadAndNeck(B, look.skin, uid));
+  if (usePhoto) out.push(photoImage(B));
+  else {
+    if (look.hair) out.push(drawHair(B, look.hair.style, look.hair.color, uid, 'back'));
+    out.push(drawBodySkin(B, look.skin, uid), drawBaseLayer(B, uid), drawHeadAndNeck(B, look.skin, uid));
+  }
   out.push(draw('shoes', (x) => (bootsOnTop(x.p, by.bottom) ? '' : drawShoes(B, x.p.g, paint.shoes, x.p.color))));
   out.push(draw('bottom', (x) => (x.p.g.kind === 'pants' ? drawPants : drawSkirt)(B, x.p.g, paint.bottom, x.p.color, ease(x), uid)));
   out.push(draw('top', (x) => drawTop(B, x.p.g, paint.top, x.p.color, ease(x), uid)));
   out.push(draw('dress', (x) => drawDress(B, x.p.g, paint.dress, x.p.color, ease(x), uid)));
   out.push(draw('belt', (x) => drawBelt(B, x.p.g, paint.belt, x.p.color, 0)));
   out.push(draw('outer', (x) => drawOuter(B, x.p.g, paint.outer, x.p.color, ease(x), uid)));
-  out.push(drawArms(B, look.skin, uid));
+  out.push(usePhoto ? photoArms(B, uid) : drawArms(B, look.skin, uid));
   out.push(draw('top', (x) => drawSleeves(B, x.p.g, paint.top, x.p.color, ease(x), uid)));
   out.push(draw('dress', (x) => drawSleeves(B, x.p.g, paint.dress, x.p.color, ease(x), uid)));
   out.push(draw('outer', (x) => drawSleeves(B, { ...x.p.g, sleeve: x.p.g.sleeve || 'long' }, paint.outer, x.p.color, ease(x), uid, 0.8)));
   out.push(draw('shoes', (x) => (bootsOnTop(x.p, by.bottom) ? drawShoes(B, x.p.g, paint.shoes, x.p.color) : '')));
   out.push(draw('jewelry', (x) => (x.p.g.style === 'hoops' ? '' : drawJewelry(B, x.p.g, x.p.color))));
   out.push(draw('bag', (x) => drawBag(B, x.p.g, paint.bag, x.p.color)));
-  if (look.hair) out.push(drawHair(B, look.hair.style, look.hair.color, uid, 'front'));
+  if (look.hair && !usePhoto) out.push(drawHair(B, look.hair.style, look.hair.color, uid, 'front'));
   out.push(draw('jewelry', (x) => (x.p.g.style === 'hoops' ? drawJewelry(B, x.p.g, x.p.color) : '')));
   out.push(draw('glasses', (x) => drawGlasses(B, x.p.g, x.p.color)));
   out.push(draw('hat', (x) => drawHat(B, x.p.g, paint.hat, x.p.color)));
@@ -159,9 +166,19 @@ function renderMe(box) {
   group('Skin tone', sw(SKINS, prefs.skin, (c) => (prefs.skin = c)));
   const btn = document.createElement('button');
   btn.className = 'fit-cta';
-  btn.textContent = loadBody() ? '📏 Edit my measurements' : '📏 Make the avatar my shape';
+  btn.textContent = loadBody() ? '📏 Edit my measurements' : '📸 Use my photo and size';
   btn.onclick = openBodyDialog;
-  group('Body', btn);
+  const bodyBox = document.createElement('div');
+  bodyBox.appendChild(btn);
+  if (MY_PHOTO) {
+    const del = document.createElement('button');
+    del.className = 'fit-cta';
+    del.textContent = '🗑 Delete my photo';
+    del.title = 'Removes your photo from this device. Your measurements stay.';
+    del.onclick = async () => { await deletePhoto(); update(); renderItems(); renderLooks(); };
+    bodyBox.appendChild(del);
+  }
+  group('Body', bodyBox);
 }
 
 function wear(p) {
@@ -183,13 +200,13 @@ function renderFit() {
   const box = $('fit');
   const body = loadBody();
   if (!body) {
-    box.innerHTML = '<p class="fit-summary">Your avatar is a standard size 8–10 (M). Add your measurements to make it your real shape and get your size in every item.</p><button class="fit-cta">📏 Find my size</button>';
+    box.innerHTML = '<p class="fit-summary">Your avatar is a standard size 8–10 (M). Add your height, weight and a photo to see clothes on your real body and get your size in every item.</p><button class="fit-cta">📸 Add my photo</button>';
     box.querySelector('button').onclick = openBodyDialog;
     return;
   }
   const shape = SHAPE_INFO[bodyShape(body)];
   const rows = SLOT_ORDER.filter((s) => worn[s]).map((s) => ({ s, p: PRODUCT[worn[s].pid], w: worn[s] }));
-  box.innerHTML = `<p class="fit-summary">${body.height} cm · chest ${body.chest} · waist ${body.waist} · hips ${body.hips} <button id="edit-body">Edit</button></p>
+  box.innerHTML = `<p class="fit-summary">${body.height} cm${body.weight ? ` · ${body.weight} kg` : ""} · chest ${body.chest} · waist ${body.waist} · hips ${body.hips} <button id="edit-body">Edit</button></p>
     <div class="shape"><b>Body shape: ${shape.name}.</b> ${shape.tip}</div>
     <ul class="recs">${rows.map(({ s, p, w }) => {
       const rec = recommendSize(p, body);
@@ -265,7 +282,7 @@ function renderLooks() {
   looks.forEach((look, i) => {
     const d = document.createElement('div');
     d.className = 'look';
-    const { svg, B } = renderFigure(look, 'l' + i);
+    const { svg, B } = renderFigure(look, 'l' + i, { photo: true });
     d.innerHTML = `<svg viewBox="${figureViewBox(B)}" xmlns="http://www.w3.org/2000/svg">${svg}</svg><button class="del" title="Delete">✕</button>`;
     d.onclick = () => { worn = structuredClone(look.worn); update(); renderItems(); };
     d.querySelector('.del').onclick = (e) => { e.stopPropagation(); looks.splice(i, 1); saveLooks(looks); renderLooks(); };
@@ -273,8 +290,18 @@ function renderLooks() {
   });
 }
 
+function renderViewToggle() {
+  const box = $('view-toggle');
+  box.hidden = !(MY_PHOTO && loadBody());
+  box.querySelectorAll('button').forEach((b) => {
+    b.className = prefs.view === b.dataset.v ? 'on' : '';
+    b.onclick = () => { prefs.view = b.dataset.v; savePrefs(); update(); renderLooks(); };
+  });
+}
+
 function update() {
-  const { svg, B } = renderFigure(currentLook(), 'main');
+  renderViewToggle();
+  const { svg, B } = renderFigure(currentLook(), 'main', { photo: true });
   $('figure').setAttribute('viewBox', figureViewBox(B));
   $('figure').innerHTML = svg;
   renderFit();
@@ -282,7 +309,7 @@ function update() {
 }
 
 function downloadPNG() {
-  const { svg, B } = renderFigure(currentLook(), 'png');
+  const { svg, B } = renderFigure(currentLook(), 'png', { photo: true });
   const vb = figureViewBox(B).split(' ').map(Number);
   const W = 800, H = Math.round((W * vb[3]) / vb[2]);
   const doc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.join(' ')}" width="${W}" height="${H}"><rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="#f6ece8"/>${svg}</svg>`;
@@ -304,7 +331,7 @@ $('btn-reset').onclick = () => { worn = {}; $('stage-caption').textContent = '';
 $('btn-save').onclick = () => { const l = loadLooks(); l.unshift(structuredClone(currentLook())); saveLooks(l.slice(0, 24)); renderLooks(); };
 $('btn-png').onclick = downloadPNG;
 $('btn-body').onclick = openBodyDialog;
-initBodyUI(() => { update(); renderItems(); renderTrends(); renderLooks(); });
+initBodyUI(() => { if (MY_PHOTO) prefs.view = 'photo'; update(); renderItems(); renderTrends(); renderLooks(); });
 
 renderTiers();
 renderTabs();
@@ -312,3 +339,4 @@ renderItems();
 renderTrends();
 renderLooks();
 update();
+loadPhoto().then((p) => { if (p) { update(); renderLooks(); renderItems(); } });

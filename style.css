@@ -137,3 +137,6 @@ dialog button.danger { color: #c1121f; margin-left: auto; }
   .stage { order: -1; position: relative; height: 70vh; }
   .items { max-height: none; }
 }
+.view-toggle { display: flex; gap: 2px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 2px; margin-bottom: 6px; }
+.view-toggle button { border: 0; background: none; padding: 4px 12px; border-radius: 999px; font: inherit; font-size: .8rem; cursor: pointer; color: var(--muted); }
+.view-toggle button.on { background: var(--ink, #2b2230); color: #fff; }

@@ -27,7 +27,9 @@ const photoView = () => !!(MY_PHOTO && loadBody() && prefs.view === 'photo');
 function renderFigure(look, uid, opts = {}) {
   const body = opts.body || myBody();
   const usePhoto = opts.photo && photoView();
-  const B = usePhoto ? buildPhotoBody(body, MY_PHOTO) : buildBody(body);
+  // Main views without the subscriber's photo show the studio mannequin; small thumbnails keep the drawn model.
+  const useMq = !usePhoto && opts.photo && !opts.flat && window.MANNEQUINS;
+  const B = usePhoto ? buildPhotoBody(body, MY_PHOTO) : useMq ? buildMannequinBody(myDept()) : buildBody(body);
   const items = Object.entries(look.worn).map(([slot, w]) => ({ slot, w, p: PRODUCT[w.pid] })).filter((x) => x.p);
   const by = Object.fromEntries(items.map((x) => [x.slot, x]));
   let defs = figureDefs(uid, look.skin);
@@ -42,6 +44,7 @@ function renderFigure(look, uid, opts = {}) {
   const out = [defs];
   if (opts.flat) { /* the clothes alone, laid flat: no body */ }
   else if (usePhoto) out.push(photoImage(B));
+  else if (useMq) out.push(mannequinImage(B));
   else {
     if (look.hair) out.push(drawHair(B, look.hair.style, look.hair.color, uid, 'back'));
     out.push(drawBodySkin(B, look.skin, uid), drawBaseLayer(B, uid), drawHeadAndNeck(B, look.skin, uid));
@@ -53,14 +56,14 @@ function renderFigure(look, uid, opts = {}) {
   out.push(draw('dress', (x) => drawDress(B, x.p.g, paint.dress, x.p.color, ease(x), uid)));
   out.push(draw('belt', (x) => drawBelt(B, x.p.g, paint.belt, x.p.color, 0)));
   out.push(draw('outer', (x) => (x.p.cut ? '' : drawOuter(B, x.p.g, paint.outer, x.p.color, ease(x), uid))));
-  if (!opts.flat) out.push(usePhoto ? photoArms(B, uid) : drawArms(B, look.skin, uid));
+  if (!opts.flat && !useMq) out.push(usePhoto ? photoArms(B, uid) : drawArms(B, look.skin, uid));
   out.push(draw('top', (x) => (x.p.cut ? photoGarment(B, x.p, ease(x), !!by.outer, uid) : drawSleeves(B, x.p.g, paint.top, x.p.color, ease(x), uid))));
   out.push(draw('dress', (x) => drawSleeves(B, x.p.g, paint.dress, x.p.color, ease(x), uid)));
   out.push(draw('outer', (x) => (x.p.cut ? photo(x) : drawSleeves(B, { ...x.p.g, sleeve: x.p.g.sleeve || 'long' }, paint.outer, x.p.color, ease(x), uid, 0.8))));
   out.push(draw('shoes', (x) => (bootsOnTop(x.p, by.bottom) ? drawShoes(B, x.p.g, paint.shoes, x.p.color) : '')));
   out.push(draw('jewelry', (x) => (x.p.g.style === 'hoops' ? '' : drawJewelry(B, x.p.g, x.p.color))));
   out.push(draw('bag', (x) => drawBag(B, x.p.g, paint.bag, x.p.color)));
-  if (look.hair && !usePhoto && !opts.flat) out.push(drawHair(B, look.hair.style, look.hair.color, uid, 'front'));
+  if (look.hair && !usePhoto && !useMq && !opts.flat) out.push(drawHair(B, look.hair.style, look.hair.color, uid, 'front'));
   out.push(draw('jewelry', (x) => (x.p.g.style === 'hoops' ? drawJewelry(B, x.p.g, x.p.color) : '')));
   out.push(draw('glasses', (x) => drawGlasses(B, x.p.g, x.p.color)));
   out.push(draw('hat', (x) => drawHat(B, x.p.g, paint.hat, x.p.color)));

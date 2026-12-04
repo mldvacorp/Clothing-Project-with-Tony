@@ -67,6 +67,7 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 - A product with a `cut` record (a transparent cut-out photo plus anchor points for the shoulder seams or waistband and the hem) is worn as **the photo itself**: `photoGarment()` in `garments.js` scales the cut-out onto the body, and the chosen size widens or narrows it.
 - Six sample pieces are included (T-shirt, hoodie, biker jacket, jeans, wide trousers, trench coat). They are AI-generated on Higgsfield with no brand; the names and prices are placeholders.
 - The stage background is white by default; other colours are under Background.
+- **Studio mannequins** (`data/mannequins.js`, `mannequin-body.js`): until a subscriber has their own photo, and in the Model view, the stage shows a female or male mannequin photo (AI-generated on Higgsfield), with clothes placed from landmarks measured on each picture. Small product thumbnails still use the drawn model.
 
 ### 6. AI virtual try-on with real product photos (`tryon.js`, `tryon-server/`)
 - With a saved photo and an item that has a real product photo, the **✨ AI try-on** button on the stage creates a picture of the subscriber wearing the actual product. Tops, bottoms, dresses and jackets are put on one at a time, each result feeding the next. Shoes and accessories are not in the picture.

@@ -455,7 +455,8 @@ async function startTryOn() {
 const EXTRA_SLOTS = ['hat', 'shoes'];
 function renderExtras() {
   const box = $('stage-extras');
-  const on = window.FITTED && !photoView() ? EXTRA_SLOTS.filter((s) => PRODUCT[worn[s]?.pid]?.image) : [];
+  const shoeOnFeet = fittedPicture(worn)?.fittedShoe;
+  const on = window.FITTED && !photoView() ? EXTRA_SLOTS.filter((s) => PRODUCT[worn[s]?.pid]?.image && !(s === 'shoes' && shoeOnFeet)) : [];
   box.hidden = !on.length;
   box.innerHTML = on.map((s) => { const p = PRODUCT[worn[s].pid]; return `<button class="extra" data-slot="${s}" title="Take off: ${p.name}"><img src="${p.image}" alt="${p.name}"><span>${p.name}</span></button>`; }).join('');
   box.querySelectorAll('.extra').forEach((b) => (b.onclick = () => { delete worn[b.dataset.slot]; update(); renderItems(); }));
@@ -483,7 +484,12 @@ function fittedPicture(look) {
   // Use this body type's picture; until it has been generated, show the regular body's and say so.
   for (const b of [body, 'regular']) {
     const F = all[b];
-    if (F && F.keys.includes(key)) return { src: `${F.base}${key}.webp`, w: F.w, h: F.h, standIn: b !== body };
+    if (F && F.keys.includes(key)) {
+      // The feet area is drawn on top: the chosen shoes when they have been fitted to this body, bare feet otherwise.
+      const sh = F.shoes, sid = look.shoes?.pid, fittedShoe = !!(sh && sid && sh.ids.includes(sid));
+      const feet = sh ? { src: `${F.base}shoes/${fittedShoe ? sid : 'none'}.webp`, ...sh } : null;
+      return { src: `${F.base}${key}.webp`, w: F.w, h: F.h, standIn: b !== body, feet, fittedShoe };
+    }
   }
   return null;
 }
@@ -497,12 +503,17 @@ function update() {
     const mine = ++stageLoad, show = () => {
       if (mine !== stageLoad) return;
       $('figure').setAttribute('viewBox', `0 0 ${fitted.w} ${fitted.h}`);
-      $('figure').innerHTML = `<image href="${fitted.src}" x="0" y="0" width="${fitted.w}" height="${fitted.h}"/>`;
+      const feet = fitted.feet ? `<image href="${fitted.feet.src}" x="${fitted.feet.x}" y="${fitted.feet.y}" width="${fitted.feet.w}" height="${fitted.feet.h}"/>` : '';
+      $('figure').innerHTML = `<image href="${fitted.src}" x="0" y="0" width="${fitted.w}" height="${fitted.h}"/>${feet}`;
     };
+    // Wait for the outfit and the feet pictures together.
+    let waiting = fitted.feet ? 2 : 1;
+    const ready = () => { if (--waiting <= 0) show(); };
     const pre = new Image();
-    pre.onload = pre.onerror = show;
+    pre.onload = pre.onerror = ready;
     pre.src = fitted.src;
-    if (pre.complete || !$('figure').firstChild) show();
+    if (fitted.feet) { const pf = new Image(); pf.onload = pf.onerror = ready; pf.src = fitted.feet.src; }
+    if (!$('figure').firstChild) show();
     const note = 'Shown on the medium body: this outfit has no picture for this body type yet.';
     if (fitted.standIn) $('stage-caption').textContent = note;
     else if ($('stage-caption').textContent === note) $('stage-caption').textContent = '';

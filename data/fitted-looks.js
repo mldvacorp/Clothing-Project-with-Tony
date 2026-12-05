@@ -5,6 +5,7 @@
 // framing. Regenerate when garments or mannequins change. Departments without pictures fall back
 // to placing the flat garment photos on the mannequin.
 // Each department has five body types (slim, lean, regular, full, plus), each with its own folder of pictures.
+// "shoes" is the feet area of each body: its place in the picture and the shoes that have a fitted strip in <base>shoes/.
 window.FITTED = {
  "w": {
   "regular": {
@@ -43,7 +44,19 @@ window.FITTED = {
     "tr-lace-skirt+tr-sherpa-jacket",
     "tr-sherpa-jacket",
     "tr-wrap-coat"
-   ]
+   ],
+   "shoes": {
+    "x": 139.1,
+    "y": 1545.7,
+    "w": 663.6,
+    "h": 177.1,
+    "ids": [
+     "sh-aerobic-sneaker",
+     "sh-kitten-pump",
+     "sh-penny-loafer",
+     "sh-jazz-flat"
+    ]
+   }
   },
   "slim": {
    "base": "looks/w-slim/",
@@ -81,7 +94,19 @@ window.FITTED = {
     "tr-lace-skirt+tr-sherpa-jacket",
     "tr-sherpa-jacket",
     "tr-wrap-coat"
-   ]
+   ],
+   "shoes": {
+    "x": 134.8,
+    "y": 1545.7,
+    "w": 663.6,
+    "h": 177.1,
+    "ids": [
+     "sh-aerobic-sneaker",
+     "sh-kitten-pump",
+     "sh-penny-loafer",
+     "sh-jazz-flat"
+    ]
+   }
   },
   "lean": {
    "base": "looks/w-lean/",
@@ -119,7 +144,18 @@ window.FITTED = {
     "tr-lace-skirt+tr-sherpa-jacket",
     "tr-sherpa-jacket",
     "tr-wrap-coat"
-   ]
+   ],
+   "shoes": {
+    "x": 133.1,
+    "y": 1545.7,
+    "w": 663.6,
+    "h": 177.1,
+    "ids": [
+     "sh-aerobic-sneaker",
+     "sh-kitten-pump",
+     "sh-penny-loafer"
+    ]
+   }
   },
   "full": {
    "base": "looks/w-full/",
@@ -157,7 +193,16 @@ window.FITTED = {
     "tr-lace-skirt+tr-sherpa-jacket",
     "tr-sherpa-jacket",
     "tr-wrap-coat"
-   ]
+   ],
+   "shoes": {
+    "x": 133.9,
+    "y": 1545.7,
+    "w": 663.6,
+    "h": 177.1,
+    "ids": [
+     "sh-aerobic-sneaker"
+    ]
+   }
   },
   "plus": {
    "base": "looks/w-plus/",
@@ -195,7 +240,16 @@ window.FITTED = {
     "tr-lace-skirt+tr-sherpa-jacket",
     "tr-sherpa-jacket",
     "tr-wrap-coat"
-   ]
+   ],
+   "shoes": {
+    "x": 141.7,
+    "y": 1545.7,
+    "w": 663.6,
+    "h": 177.1,
+    "ids": [
+     "sh-aerobic-sneaker"
+    ]
+   }
   }
  },
  "m": {
@@ -240,7 +294,19 @@ window.FITTED = {
     "tr-peacoat",
     "tr-rugby-sweater",
     "tr-wool-bomber"
-   ]
+   ],
+   "shoes": {
+    "x": 131.3,
+    "y": 1545.7,
+    "w": 663.6,
+    "h": 177.1,
+    "ids": [
+     "sh-boat-shoe",
+     "sh-moc-derby",
+     "sh-three-eye-derby",
+     "sh-suede-clog"
+    ]
+   }
   },
   "slim": {
    "base": "looks/m-slim/",
@@ -283,7 +349,19 @@ window.FITTED = {
     "tr-peacoat",
     "tr-rugby-sweater",
     "tr-wool-bomber"
-   ]
+   ],
+   "shoes": {
+    "x": 128.7,
+    "y": 1545.7,
+    "w": 663.6,
+    "h": 177.1,
+    "ids": [
+     "sh-boat-shoe",
+     "sh-moc-derby",
+     "sh-three-eye-derby",
+     "sh-suede-clog"
+    ]
+   }
   },
   "lean": {
    "base": "looks/m-lean/",
@@ -326,7 +404,19 @@ window.FITTED = {
     "tr-peacoat",
     "tr-rugby-sweater",
     "tr-wool-bomber"
-   ]
+   ],
+   "shoes": {
+    "x": 135.6,
+    "y": 1545.7,
+    "w": 663.6,
+    "h": 177.1,
+    "ids": [
+     "sh-boat-shoe",
+     "sh-moc-derby",
+     "sh-three-eye-derby",
+     "sh-suede-clog"
+    ]
+   }
   },
   "full": {
    "base": "looks/m-full/",
@@ -369,7 +459,19 @@ window.FITTED = {
     "tr-peacoat",
     "tr-rugby-sweater",
     "tr-wool-bomber"
-   ]
+   ],
+   "shoes": {
+    "x": 134.8,
+    "y": 1545.7,
+    "w": 663.6,
+    "h": 177.1,
+    "ids": [
+     "sh-boat-shoe",
+     "sh-moc-derby",
+     "sh-three-eye-derby",
+     "sh-suede-clog"
+    ]
+   }
   },
   "plus": {
    "base": "looks/m-plus/",
@@ -412,7 +514,19 @@ window.FITTED = {
     "tr-peacoat",
     "tr-rugby-sweater",
     "tr-wool-bomber"
-   ]
+   ],
+   "shoes": {
+    "x": 128.7,
+    "y": 1545.7,
+    "w": 663.6,
+    "h": 177.1,
+    "ids": [
+     "sh-boat-shoe",
+     "sh-moc-derby",
+     "sh-three-eye-derby",
+     "sh-suede-clog"
+    ]
+   }
   }
  }
 };

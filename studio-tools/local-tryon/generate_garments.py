@@ -42,24 +42,24 @@ GARMENTS = [
 SHOE_STYLE = ("professional e-commerce product photo of one pair of {what}, both shoes side by side at a three-quarter angle, "
               "toes pointing left, centered, whole pair in frame, plain pure white background, soft even studio lighting, "
               "photorealistic material texture, sharp focus, high detail")
-HAT_STYLE = ("professional e-commerce product photo of a single {what}, three-quarter front view, shown in its worn shape as if on an "
-             "invisible head, centered, whole hat in frame, plain pure white background, soft even studio lighting, "
-             "photorealistic material texture, sharp focus, high detail")
-ACC_NEGATIVE = "person, model, face, head, hands, legs, feet, mannequin, text, logo, brand label, watermark, box, packaging, shadow, cropped, blurry, extra shoes"
+HAT_STYLE = ("professional e-commerce still-life product photo of a single empty {what}, lying on its own on a plain white surface, "
+             "nobody wearing it, three-quarter view from slightly above, centered, whole hat in frame, plain pure white background, "
+             "soft even studio lighting, photorealistic material texture, sharp focus, high detail")
+ACC_NEGATIVE = "person, woman, man, portrait, model, face, head, bust, hair, neck, shoulders, hands, legs, feet, mannequin, mannequin head, text, logo, brand label, watermark, box, packaging, shadow, cropped, blurry, extra shoes"
 ACCESSORIES = [
     ("sh-aerobic-sneaker", "w", "shoes", "slim low-top 1980s aerobics-style sneakers in optic white soft lambskin leather, rounded toe, thin flat cupsole, plain lace-up front"),
     ("sh-kitten-pump", "w", "shoes", "black lambskin kitten-heel pumps with a sharp pointed toe, low-cut vamp and a thin low heel, completely plain"),
-    ("sh-sock-boot", "w", "shoes", "black knee-high stretch leather sock boots with a slim second-skin shaft, slim square toe and a low kitten heel"),
+    ("sh-sock-boot", "w", "shoes", "empty black knee-high stretch leather boots standing upright on their own, slim shaft, slim square toe and a low kitten heel, nobody wearing them"),
     ("sh-penny-loafer", "w", "shoes", "classic black polished leather penny loafers, rounded moc toe with raised apron stitching, slotted strap across the vamp, low stacked heel"),
     ("sh-jazz-flat", "w", "shoes", "soft black leather jazz-shoe style ballet flats, low-cut, thin flat sole, short lace-up front"),
     ("sh-boat-shoe", "m", "shoes", "two-tone cinnamon and sand calfskin boat shoes, moc toe with raised stitched apron, leather lace threaded around the collar, low flat sole"),
     ("sh-moc-derby", "m", "shoes", "chunky dark brown full-grain leather derby shoes, round toe, two eyelets, raised hand-stitched apron seam, thick rubber lug sole"),
-    ("sh-three-eye-derby", "m", "shoes", "black smooth polished leather three-eyelet derby shoes, round toe, yellow welt stitching around the edge, chunky grooved rubber sole"),
+    ("sh-three-eye-derby", "m", "shoes", "black smooth polished leather lace-up derby shoes with three eyelets, round toe, yellow stitching around the sole edge, thick black rubber sole"),
     ("sh-suede-clog", "m", "shoes", "taupe suede closed-toe backless clogs, round toe, single strap with a metal pin buckle, contoured cork footbed with visible cork sidewall"),
     ("sh-canvas-plimsoll", "m", "shoes", "black canvas low-profile lace-up plimsoll sneakers, rounded toe, metal eyelets, white rubber stripe around a thin flat sole"),
     ("ht-shearling-trapper", "w", "hat", "black wool trapper hat with fluffy shearling lining, soft rounded crown, turned-up front flap, two long fluffy ear flaps hanging down"),
     ("ht-pillbox", "w", "hat", "cream shearling pillbox hat, brimless flat-topped cylinder with straight sides, short plush texture"),
-    ("ht-nylon-bucket", "u", "hat", "black matte nylon bucket hat, flat-topped round crown, short downward-sloping stitched brim"),
+    ("ht-nylon-bucket", "u", "hat", "jet black matte nylon bucket hat, flat-topped round crown, short downward-sloping stitched brim"),
     ("ht-wax-trapper", "m", "hat", "olive waxed cotton trapper hat with a short peak and pile-lined ear flaps tied up over the crown"),
     ("ht-flat-cap", "u", "hat", "dark grey felted wool flat cap, low rounded one-piece crown curving into a short stiff peak"),
     ("ht-balaclava", "m", "hat", "black ribbed knit balaclava hood covering head and neck with an open face"),
@@ -74,7 +74,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--steps", type=int, default=35)
     ap.add_argument("--tries", type=int, default=2, help="pictures per garment")
-    ap.add_argument("--only", help="generate just this garment id")
+    ap.add_argument("--only", help="generate just these ids, separated by commas")
     ap.add_argument("--set", choices=["clothes", "accessories"], default="clothes", help="clothes (default) or the shoes and hats")
     args = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
@@ -86,7 +86,7 @@ def main():
     thumbs = []
     items = GARMENTS if args.set == "clothes" else ACCESSORIES
     for gid, dept, cat, what in items:
-        if args.only and gid != args.only:
+        if args.only and gid not in args.only.split(","):
             continue
         tall = cat not in ("tops", "shoes", "hat")  # trousers, skirts, dresses and long coats need a tall frame
         w, h = (832, 1216) if tall else (1024, 1024)

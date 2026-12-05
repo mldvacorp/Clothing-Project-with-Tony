@@ -451,13 +451,22 @@ async function startTryOn() {
 // The pre-generated fitted picture for what is being worn on the studio mannequin, if there is one.
 // A jacket or coat is shown in place of the top under it (the try-on model dresses one upper
 // piece), and a long coat is shown on its own.
+// Shoes and hats have no try-on picture yet: they are worn with the outfit and shown beside the mannequin.
+const EXTRA_SLOTS = ['hat', 'shoes'];
+function renderExtras() {
+  const box = $('stage-extras');
+  const on = window.FITTED && !photoView() ? EXTRA_SLOTS.filter((s) => PRODUCT[worn[s]?.pid]?.image) : [];
+  box.hidden = !on.length;
+  box.innerHTML = on.map((s) => { const p = PRODUCT[worn[s].pid]; return `<button class="extra" data-slot="${s}" title="Take off: ${p.name}"><img src="${p.image}" alt="${p.name}"><span>${p.name}</span></button>`; }).join('');
+  box.querySelectorAll('.extra').forEach((b) => (b.onclick = () => { delete worn[b.dataset.slot]; update(); renderItems(); }));
+}
 // Keep what is worn to something the studio can show: pieces of this department only, one upper piece,
 // and nothing under a long coat. Without this, switching Male/Female or stacking pieces left stale clothes on.
 function tidyWorn() {
   if (!window.FITTED || photoView()) return;
   for (const s of Object.keys(worn)) {
     const p = PRODUCT[worn[s].pid];
-    if (!p || !inDept(p, myDept()) || !['top', 'outer', 'bottom'].includes(s)) delete worn[s];
+    if (!p || !inDept(p, myDept()) || !['top', 'outer', 'bottom', ...EXTRA_SLOTS].includes(s)) delete worn[s];
   }
   if (worn.outer && worn.top) delete worn.top;
   if (PRODUCT[worn.outer?.pid]?.g.length === 'long') delete worn.bottom;
@@ -469,7 +478,7 @@ function fittedPicture(look) {
   const body = all[prefs.body] ? prefs.body : 'regular';
   const upper = look.outer?.pid || look.top?.pid;
   const ids = PRODUCT[upper]?.g.length === 'long' ? [upper] : [upper, look.bottom?.pid].filter(Boolean);
-  if (Object.keys(look).some((s) => !['top', 'outer', 'bottom'].includes(s))) return null;
+  if (Object.keys(look).some((s) => !['top', 'outer', 'bottom', ...EXTRA_SLOTS].includes(s))) return null;
   const key = ids.sort().join('+') || 'bare';
   // Use this body type's picture; until it has been generated, show the regular body's and say so.
   for (const b of [body, 'regular']) {
@@ -507,6 +516,7 @@ function update() {
     $('figure').setAttribute('viewBox', figureViewBox(B));
     $('figure').innerHTML = svg;
   }
+  renderExtras();
   renderFit();
   renderWorn();
   $('worn-count').textContent = Object.keys(worn).length || '';

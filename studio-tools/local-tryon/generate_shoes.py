@@ -21,9 +21,9 @@ OUT = os.path.join(TOOLS, "shoes-fitted")
 # shoe id -> how it looks on the foot
 SHOES = {
     "sh-aerobic-sneaker": "white leather low-top sneakers with white laces and thin flat white soles",
-    "sh-kitten-pump": "black leather pointed-toe pumps with a low thin heel",
-    "sh-penny-loafer": "black polished leather penny loafers",
-    "sh-jazz-flat": "black soft leather lace-up ballet flats with thin flat soles",
+    "sh-kitten-pump": "jet black matte leather pointed-toe court shoes with a low heel",
+    "sh-penny-loafer": "jet black polished leather penny loafers",
+    "sh-jazz-flat": "plain jet black leather flat slip-on shoes with round toes and thin flat soles",
     "sh-boat-shoe": "brown and cream leather boat shoes with cream laces",
     "sh-moc-derby": "dark brown leather lace-up derby shoes with thick black lug soles",
     "sh-three-eye-derby": "black polished leather lace-up derby shoes with thick black soles",
@@ -32,9 +32,11 @@ SHOES = {
 }
 DEPT = {"sh-aerobic-sneaker": "w", "sh-kitten-pump": "w", "sh-penny-loafer": "w", "sh-jazz-flat": "w",
         "sh-boat-shoe": "m", "sh-moc-derby": "m", "sh-three-eye-derby": "m", "sh-suede-clog": "m", "sh-canvas-plimsoll": "m"}
-PROMPT = ("studio photo, front view of the lower legs and feet of a glossy light grey mannequin standing and wearing {what}, "
-          "both shoes fully visible, pure white background, soft even studio lighting, photorealistic, sharp focus")
-NEGATIVE = "bare feet, toes, socks, trousers, text, logo, floor shadow, extra feet, extra shoes, deformed, blurry, cropped"
+PROMPT = ("studio photo, straight front view of the lower legs and feet of a glossy light grey mannequin standing still and wearing {what}, "
+          "a matching pair, both feet flat on the floor and pointing straight at the camera, symmetrical, both shoes fully visible, "
+          "pure white background, soft even studio lighting, photorealistic, sharp focus")
+NEGATIVE = ("bare feet, toes, socks, trousers, side view, turned foot, tiptoe, pointe shoes, ribbons, stiletto, mismatched shoes, "
+            "silver, metallic, text, logo, floor shadow, extra feet, extra shoes, deformed, blurry, cropped")
 BODY_TYPES = ["slim", "lean", "regular", "full", "plus"]
 CROP_W, CROP_H = 768, 512          # area around the feet, in the 1074 x 2000 mannequin picture
 GEN_W, GEN_H = 1152, 768           # the same area enlarged for the image model
@@ -62,6 +64,7 @@ def main():
     ap.add_argument("--only-body", help="e.g. w-regular or m-plus")
     ap.add_argument("--only-shoe", help="shoe ids separated by commas")
     ap.add_argument("--force", action="store_true", help="redo pictures that already exist")
+    ap.add_argument("--tries", type=int, default=3, help="versions per shoe and body, to pick the best")
     args = ap.parse_args()
 
     pipe = StableDiffusionXLInpaintPipeline.from_pretrained("stabilityai/stable-diffusion-xl-base-1.0", torch_dtype=torch.float16, variant="fp16", use_safetensors=True)
@@ -83,19 +86,20 @@ def main():
             for sid, what in SHOES.items():
                 if DEPT[sid] != dept or (args.only_shoe and sid not in args.only_shoe.split(",")):
                     continue
-                path = os.path.join(OUT, name, sid + ".png")
-                if os.path.exists(path) and not args.force:
-                    continue
-                seed = 2000 + sum(map(ord, sid + name))
-                out = pipe(prompt=PROMPT.format(what=what), negative_prompt=NEGATIVE, image=crop, mask_image=mcrop, width=GEN_W, height=GEN_H,
-                           strength=0.99, guidance_scale=7.5, num_inference_steps=args.steps, generator=torch.Generator("cuda").manual_seed(seed)).images[0]
-                out = out.resize((CROP_W, CROP_H), Image.LANCZOS)
-                out.save(path)
-                print("wrote", name, sid, flush=True)
-                thumbs.append(out.resize((384, 256)))
+                for t in range(args.tries):
+                    path = os.path.join(OUT, name, f"{sid}-{'abcdef'[t]}.png")
+                    if os.path.exists(path) and not args.force:
+                        continue
+                    seed = 2000 + 101 * t + sum(map(ord, sid + name))
+                    out = pipe(prompt=PROMPT.format(what=what), negative_prompt=NEGATIVE, image=crop, mask_image=mcrop, width=GEN_W, height=GEN_H,
+                               strength=0.99, guidance_scale=8.0, num_inference_steps=args.steps, generator=torch.Generator("cuda").manual_seed(seed)).images[0]
+                    out = out.resize((CROP_W, CROP_H), Image.LANCZOS)
+                    out.save(path)
+                    print("wrote", name, sid, "abcdef"[t], flush=True)
+                    thumbs.append(out.resize((384, 256)))
             json.dump(boxes, open(boxes_path, "w"), indent=1)
     if thumbs:
-        cols = 5
+        cols = 6
         sheet = Image.new("RGB", (384 * cols, 256 * ((len(thumbs) + cols - 1) // cols)), "white")
         for k, th in enumerate(thumbs):
             sheet.paste(th, ((k % cols) * 384, (k // cols) * 256))

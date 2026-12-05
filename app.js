@@ -252,39 +252,58 @@ function renderOutfits() {
 }
 
 function renderMe(box) {
-  const group = (title, inner) => { const d = document.createElement('div'); d.className = 'me-group'; d.innerHTML = `<h3>${title}</h3>`; d.appendChild(inner); box.appendChild(d); };
-  const hairGrid = document.createElement('div');
-  hairGrid.className = 'items';
-  for (const [k, v] of Object.entries(HAIR_STYLES)) {
-    const b = document.createElement('button');
-    b.className = 'item' + (myHair().style === k ? ' on' : '');
-    const { svg, B } = renderFigure({ worn: {}, skin: prefs.skin, hair: { style: k, color: prefs.hair.color } }, 'h' + k);
-    b.innerHTML = `<svg viewBox="${r1(CX - B.cm(22))} ${r1(B.L.top - B.cm(8))} ${r1(B.cm(44))} ${r1(B.cm(44))}">${svg}</svg><span class="pname">${v.name}</span>`;
-    b.onclick = () => { prefs.hair.style = k; prefs.hairChosen = true; savePrefs(); update(); renderItems(); };
-    hairGrid.appendChild(b);
-  }
-  // With their own photo as the model, the drawn model's hair and skin don't apply.
-  if (!photoView()) group('Hair style', hairGrid);
-  const sw = (colors, cur, on) => { const d = document.createElement('div'); d.className = 'swatches'; for (const c of colors) { const b = document.createElement('button'); b.className = 'swatch' + (cur === c ? ' on' : ''); b.style.background = c; b.onclick = () => { on(c); savePrefs(); update(); renderItems(); }; d.appendChild(b); } return d; };
+  const section = (title, note) => {
+    const d = document.createElement('section');
+    d.className = 'me-section';
+    d.innerHTML = `<h3>${title}</h3>${note ? `<p class="me-note">${note}</p>` : ''}`;
+    box.appendChild(d);
+    return d;
+  };
+  const button = (label, onclick, kind = '') => { const b = document.createElement('button'); b.className = `me-btn ${kind}`; b.textContent = label; b.onclick = onclick; return b; };
+  const again = () => { savePrefs(); update(); renderItems(); };
+
+  // Hair for the studio mannequin: realistic styles painted on the mannequin's head, when they have been prepared.
+  const hair = window.HAIR?.[myDept()];
   if (!photoView()) {
-    group('Hair colour', sw(HAIR_COLORS, prefs.hair.color, (c) => (prefs.hair.color = c)));
-    group('Skin tone', sw(SKINS, prefs.skin, (c) => (prefs.skin = c)));
+    if (hair) {
+      const cur = prefs.mqHair || {};
+      const s = section('Hair', 'Shown on the mannequin with every outfit.');
+      const colours = document.createElement('div');
+      colours.className = 'me-colours';
+      for (const c of hair.colours) {
+        const b = document.createElement('button');
+        b.className = 'me-colour' + ((cur.colour || hair.colours[0].id) === c.id ? ' on' : '');
+        b.innerHTML = `<i style="background:${c.hex}"></i>${c.name}`;
+        b.onclick = () => { prefs.mqHair = { ...cur, colour: c.id }; again(); };
+        colours.appendChild(b);
+      }
+      s.appendChild(colours);
+      const grid = document.createElement('div');
+      grid.className = 'me-grid';
+      const colour = cur.colour || hair.colours[0].id;
+      const card = (id, name, img) => {
+        const b = document.createElement('button');
+        b.className = 'me-card' + ((cur.style || '') === id ? ' on' : '');
+        b.innerHTML = `${img ? `<img src="${img}" alt="" loading="lazy">` : '<div class="me-none"></div>'}<span>${name}</span>`;
+        b.onclick = () => { prefs.mqHair = { ...cur, colour, style: id }; again(); };
+        grid.appendChild(b);
+      };
+      card('', 'No hair', `${hair.base}none.webp`);
+      for (const st of hair.styles) if (st.colours.includes(colour)) card(st.id, st.name, `${hair.base}thumb-${st.id}-${colour}.webp`);
+      s.appendChild(grid);
+    } else {
+      section('Hair', 'Realistic hairstyles for the mannequin are being prepared and will appear here.');
+    }
   }
-  const btn = document.createElement('button');
-  btn.className = 'fit-cta';
-  btn.textContent = loadBody() ? '📏 Edit my measurements' : '📸 Use my photo and size';
-  btn.onclick = openBodyDialog;
-  const bodyBox = document.createElement('div');
-  bodyBox.appendChild(btn);
-  if (MY_PHOTO) {
-    const del = document.createElement('button');
-    del.className = 'fit-cta';
-    del.textContent = '🗑 Delete my photo';
-    del.title = 'Removes your photo from this device. You will be asked for a new one.';
-    del.onclick = async () => { await deletePhoto(); update(); renderItems(); renderLooks(); openBodyDialog(); };
-    bodyBox.appendChild(del);
-  }
-  group('Body', bodyBox);
+
+  const you = section('Your photo and size', loadBody()
+    ? 'Your measurements are saved on this device and used for size advice.'
+    : 'Add a photo to see clothes on your own body, or enter your measurements for size advice.');
+  const row = document.createElement('div');
+  row.className = 'me-row';
+  row.appendChild(button(loadBody() ? 'Edit my measurements' : 'Add my photo and size', openBodyDialog, 'primary'));
+  if (MY_PHOTO) row.appendChild(button('Delete my photo', async () => { await deletePhoto(); update(); renderItems(); renderLooks(); }, ''));
+  you.appendChild(row);
 }
 
 function wear(p) {

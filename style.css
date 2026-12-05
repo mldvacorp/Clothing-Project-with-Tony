@@ -283,3 +283,22 @@ button.link:hover { color: var(--ink); text-decoration: underline; }
 .stage-extras .extra:hover { border-color: var(--ink); }
 .stage-extras .extra img { width: 100%; aspect-ratio: 1; object-fit: contain; }
 .stage-extras .extra span { font-size: .62rem; line-height: 1.15; color: var(--muted); text-align: center; }
+
+/* The Me tab: same language as the rest of the wardrobe panel */
+.side .items:has(.me-section) { display: flex; flex-direction: column; gap: 18px; }
+.me-section h3 { margin: 0 0 4px; font-size: .68rem; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 600; }
+.me-note { margin: 0 0 10px; font-size: .8rem; color: #55555e; line-height: 1.4; }
+.me-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.me-btn { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 9px; padding: 9px 14px; font-size: .84rem; font-weight: 500; }
+.me-btn:hover { border-color: var(--ink); }
+.me-btn.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+.me-colours { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.me-colour { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: #fff; color: #44444c; border-radius: 999px; padding: 5px 12px 5px 6px; font-size: .78rem; font-weight: 500; }
+.me-colour i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); }
+.me-colour.on { border-color: var(--ink); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.me-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.me-card { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 0 0 8px; overflow: hidden; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.me-card:hover { border-color: #b9b9c2; box-shadow: 0 4px 14px rgba(20,20,30,.08); }
+.me-card.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.me-card img, .me-none { width: 100%; aspect-ratio: 1; object-fit: cover; background: #f6f6f8; display: block; }
+.me-card span { padding: 0 8px; font-size: .74rem; font-weight: 500; line-height: 1.2; color: var(--ink); }

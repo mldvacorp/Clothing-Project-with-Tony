@@ -306,8 +306,10 @@ function hairLayer(body) {
   const g = H.bodies[body] || H.bodies.regular;
   const [x, y, w, h] = c.box;
   // Three layers: the hair behind the head, the mannequin's own head (from the bare picture) and the hair itself.
-  const [hx, hy, hw, hh] = g.head;
-  return { src: `${H.base}${st.id}-${c.id}.webp`, back: `${H.base}back-${st.id}-${c.id}.webp`,
+  // Hair and hair-behind come from one picture strip per style; "row" is this colour's place in the strip.
+  const [hx, hy, hw, hh] = g.head, [cw, ch] = st.cell, n = st.colours.length, [pw, ph] = c.size;
+  return { src: `${H.base}${st.id}.webp`, back: `${H.base}back-${st.id}.webp`,
+    strip: { cw, ch, n, row: c.row, pw, ph },
     head: { src: `${H.base}head-${body in H.bodies ? body : 'regular'}.webp`, x: hx, y: hy, w: hw, h: hh },
     x: g.cx + x * g.kx, y: g.cy + y * g.ky, w: w * g.kx, h: h * g.ky };
 }
@@ -346,7 +348,8 @@ function renderMe(box) {
       const card = (id, name, img) => {
         const b = document.createElement('button');
         b.className = 'me-card' + ((cur.style || '') === id ? ' on' : '');
-        b.innerHTML = `${img ? `<img src="${img}" alt="" loading="lazy">` : '<div class="me-none"><span>No hair</span></div>'}<span>${name}</span>`;
+        // the card picture is one row of the style's strip of thumbnails
+        b.innerHTML = `${img ? `<div class="me-thumb" style="background-image:url('${img.src}');background-size:100% ${img.n * 100}%;background-position:0 ${img.n > 1 ? (img.row / (img.n - 1)) * 100 : 0}%"></div>` : '<div class="me-none"><span>No hair</span></div>'}<span>${name}</span>`;
         b.onclick = () => {
           const target = hair.styles.find((x) => x.id === id);
           prefs.mqHair = id ? { style: id, colour: closestHairColour(target, cur.colour) } : {};
@@ -357,7 +360,7 @@ function renderMe(box) {
       card('', 'No hair', '');
       for (const x of hair.styles) {
         const c = x.colours.find((k) => k.id === cur.colour) || x.colours[0];
-        card(x.id, x.name, `${hair.base}thumb-${x.id}-${c.id}.webp`);
+        card(x.id, x.name, { src: `${hair.base}thumbs-${x.id}.webp`, row: c.row, n: x.colours.length });
       }
       if (st) {
         const h = document.createElement('h4');
@@ -611,8 +614,12 @@ function update() {
       $('figure').setAttribute('viewBox', `0 0 ${fitted.w} ${fitted.h}`);
       const feet = fitted.feet ? `<image href="${fitted.feet.src}" x="${fitted.feet.x}" y="${fitted.feet.y}" width="${fitted.feet.w}" height="${fitted.feet.h}"/>` : '';
       const hr = fitted.hair;
-      const at = (src) => `<image href="${src}" x="${hr.x.toFixed(1)}" y="${hr.y.toFixed(1)}" width="${hr.w.toFixed(1)}" height="${hr.h.toFixed(1)}" preserveAspectRatio="none"/>`;
-      const hair = hr ? at(hr.back) + `<image href="${hr.head.src}" x="${hr.head.x}" y="${hr.head.y}" width="${hr.head.w}" height="${hr.head.h}"/>` + at(hr.src) : '';
+      // show one colour's cell of a strip (k = 1 for the hair, 0.5 for the half-size hair-behind strip)
+      const at = (src, k) => {
+        const t = hr.strip, cw = Math.floor(t.cw * k), ch = Math.floor(t.ch * k);
+        return `<svg x="${hr.x.toFixed(1)}" y="${hr.y.toFixed(1)}" width="${hr.w.toFixed(1)}" height="${hr.h.toFixed(1)}" viewBox="0 ${t.row * ch} ${(t.pw * k).toFixed(1)} ${(t.ph * k).toFixed(1)}" preserveAspectRatio="none" overflow="hidden"><image href="${src}" width="${cw}" height="${ch * t.n}"/></svg>`;
+      };
+      const hair = hr ? at(hr.back, 0.5) + `<image href="${hr.head.src}" x="${hr.head.x}" y="${hr.head.y}" width="${hr.head.w}" height="${hr.head.h}"/>` + at(hr.src, 1) : '';
       $('figure').innerHTML = `<image href="${fitted.src}" x="0" y="0" width="${fitted.w}" height="${fitted.h}"/>${feet}${hair}`;
     };
     // Wait for the outfit, feet and hair pictures together.

@@ -10,7 +10,8 @@ head and the hair itself are never redrawn.
   python3 build_hair.py SHEET [--upscaled N]
 
 SHEET is the original sheet (or an upscaled copy: pass --upscaled 4 if it is 4x the original 896 px width).
-Writes hair/w/<style>-<colour>.webp, hair/w/thumb-<style>-<colour>.webp and data/hair.js.
+Writes hair/w/<style>.webp, back-<style>.webp, thumbs-<style>.webp (one strip of colours per style),
+hair/w/head-<body>.webp and data/hair.js.
 """
 import argparse, json, os
 import numpy as np
@@ -199,15 +200,26 @@ def main():
             box = [round(x0 / S - REF[0], 2), round(y0 / S - TOP - REF[1], 2), round((x1 - x0) / S, 2), round((y1 - y0) / S, 2)]
             styles.setdefault(st, []).append((rgb, (rgba, th, box, back_rgba)))
             print("cut", r, c, st, flush=True)
+    # One picture strip per style for each layer (the colours stacked top to bottom), so the app loads a few
+    # files instead of hundreds. The hair keeps the sheet's full resolution; "y" is each colour's row in the strip.
     named = {}
     for st, cells in styles.items():
         named[st] = []
-        for cid, rgb, (rgba, th, box, back_rgba) in name_colours(cells):
-            Image.fromarray(rgba, "RGBA").save(os.path.join(OUT, f"{st}-{cid}.webp"), quality=95, method=6)
-            Image.fromarray(back_rgba, "RGBA").resize((back_rgba.shape[1] // 2, back_rgba.shape[0] // 2), Image.LANCZOS).save(
-                os.path.join(OUT, f"back-{st}-{cid}.webp"), quality=80)
-            th.save(os.path.join(OUT, f"thumb-{st}-{cid}.webp"), quality=90)
-            named[st].append({"id": cid, "hex": "#%02x%02x%02x" % rgb, "box": box})
+        kept = name_colours(cells)
+        cw_ = max(k[2][0].shape[1] for k in kept); ch_ = max(k[2][0].shape[0] for k in kept)
+        hair_s = Image.new("RGBA", (cw_, ch_ * len(kept)), (0, 0, 0, 0))
+        back_s = Image.new("RGBA", (cw_ // 2, ch_ // 2 * len(kept)), (0, 0, 0, 0))
+        thumb_s = Image.new("RGB", (180, 198 * len(kept)), "white")
+        for i, (cid, rgb, (rgba, th, box, back_rgba)) in enumerate(kept):
+            hair_s.paste(Image.fromarray(rgba, "RGBA"), (0, i * ch_))
+            b = Image.fromarray(back_rgba, "RGBA")
+            back_s.paste(b.resize((b.width // 2, b.height // 2), Image.LANCZOS), (0, i * (ch_ // 2)))
+            thumb_s.paste(th, (0, i * 198))
+            named[st].append({"id": cid, "hex": "#%02x%02x%02x" % rgb, "box": box, "row": i, "size": [rgba.shape[1], rgba.shape[0]]})
+        hair_s.save(os.path.join(OUT, f"{st}.webp"), quality=95, method=6)
+        back_s.save(os.path.join(OUT, f"back-{st}.webp"), quality=80)
+        thumb_s.save(os.path.join(OUT, f"thumbs-{st}.webp"), quality=90)
+        named[st] = {"cell": [cw_, ch_], "colours": named[st]}
     styles = named
 
     # 3. where each body type's head is in its outfit pictures
@@ -233,13 +245,14 @@ def main():
                         "head": [hx0, hy0, hx1 - hx0, hy1 - hy0]}
     names = COLOUR_NAMES
     data = {"base": "hair/w/", "bodies": bodies,
-            "styles": [{"id": s, "name": NAMES[s], "colours": [{"id": e["id"], "name": names[e["id"]], "hex": e["hex"], "box": e["box"]} for e in styles[s]]}
+            "styles": [{"id": s, "name": NAMES[s], "cell": styles[s]["cell"],
+                        "colours": [{"id": e["id"], "name": names[e["id"]], "hex": e["hex"], "box": e["box"], "row": e["row"], "size": e["size"]} for e in styles[s]["colours"]]}
                        for s in ORDER if s in styles]}
     with open(os.path.join(ROOT, "data", "hair.js"), "w") as f:
         f.write("// Hairstyles for the women's studio mannequins, cut from the hairstyle sheet by studio-tools/hair-build/build_hair.py.\n")
         f.write("// box: where the hair sits around the face centre, in sheet units; bodies: where each body type's head is.\n")
         f.write("window.HAIR = window.HAIR || {};\nwindow.HAIR.w = " + json.dumps(data, separators=(",", ":")) + ";\n")
-    print("wrote data/hair.js:", sum(len(v) for v in styles.values()), "hairstyles")
+    print("wrote data/hair.js:", sum(len(v["colours"]) for v in styles.values()), "hairstyles")
 
 if __name__ == "__main__":
     main()

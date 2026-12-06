@@ -313,3 +313,4 @@ button.link:hover { color: var(--ink); text-decoration: underline; }
 .me-colour.sug::after { content: ''; position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%; background: #d4a017; border: 2px solid #fff; }
 .me-none { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: .72rem; }
 .me-none span { padding: 0; }
+.me-thumb { width: 100%; aspect-ratio: 180 / 198; background-repeat: no-repeat; background-color: #fff; }

@@ -251,6 +251,67 @@ function renderOutfits() {
   });
 }
 
+// The hair colour of a style closest to a wanted one (same name if the style has it).
+function closestHairColour(style, want) {
+  if (!style) return '';
+  if (style.colours.some((c) => c.id === want)) return want;
+  const all = window.HAIR?.[myDept()]?.styles.flatMap((x) => x.colours) || [];
+  const w = all.find((c) => c.id === want);
+  if (!w) return style.colours[0].id;
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const d = (a, b) => rgb(a).reduce((t, v, i) => t + (v - rgb(b)[i]) ** 2, 0);
+  return style.colours.reduce((best, c) => (d(c.hex, w.hex) < d(best.hex, w.hex) ? c : best)).id;
+}
+
+// Hair colours a stylist would pair with the clothes being worn: a complementary or flattering contrast to
+// the outfit's main colours (blue and green bring out copper and golden tones, warm reds and yellows sit well
+// with deep browns, black and white suit bold or icy shades, beige and camel suit rich browns).
+function suggestHairColours(style) {
+  if (!style) return [];
+  const pieces = ['dress', 'outer', 'top', 'bottom'].map((k) => PRODUCT[worn[k]?.pid]).filter(Boolean);
+  if (!pieces.length) return [];
+  const score = {};
+  const add = (ids, w) => ids.forEach((id, i) => (score[id] = (score[id] || 0) + w * (1 - i * 0.15)));
+  pieces.forEach((p, n) => {
+    const hex = p.color || '#808080';
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, sat = mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1));
+    let hue = 0;
+    if (mx !== mn) hue = mx === r ? ((g - b) / (mx - mn)) % 6 : mx === g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4;
+    hue = (hue * 60 + 360) % 360;
+    const w = n === 0 ? 1.2 : 1;   // the first piece (dress, coat or top) counts a little more
+    if (sat < 0.18 || l < 0.12 || l > 0.9) {
+      if (l < 0.25) add(['platinum', 'silver-blonde', 'copper', 'golden-blonde', 'burgundy'], w);        // black
+      else if (l > 0.8) add(['espresso', 'black', 'burgundy', 'mahogany', 'auburn'], w);                 // white, cream
+      else if (r > b + 0.05) add(['espresso', 'dark-brown', 'golden-blonde', 'ash-brown', 'brown'], w);  // beige, camel
+      else add(['burgundy', 'copper', 'platinum', 'espresso', 'rose-pink'], w);                         // grey
+    } else if (hue < 20 || hue >= 340) add(['espresso', 'black', 'dark-brown', 'platinum', 'brown'], w); // red
+    else if (hue < 50) add(['espresso', 'dark-brown', 'ash-brown', 'black', 'silver-blonde'], w);        // orange, rust
+    else if (hue < 70) add(['espresso', 'mahogany', 'burgundy', 'dark-brown', 'brown'], w);             // yellow
+    else if (hue < 170) add(['copper', 'auburn', 'ginger', 'strawberry', 'caramel'], w);                // green
+    else if (hue < 250) add(['copper', 'golden-blonde', 'ginger', 'caramel', 'auburn'], w);             // blue
+    else if (hue < 300) add(['golden-blonde', 'caramel', 'light-brown', 'platinum', 'copper'], w);      // purple
+    else add(['espresso', 'brown', 'platinum', 'black', 'ash-brown'], w);                                // pink
+  });
+  return style.colours.filter((c) => score[c.id]).sort((a, b) => score[b.id] - score[a.id]).slice(0, 3);
+}
+
+// Where the chosen hairstyle sits on this body type's head, in the outfit picture's pixels.
+function hairLayer(body) {
+  const H = window.HAIR?.[myDept()], sel = prefs.mqHair;
+  if (!H || !sel?.style || photoView()) return null;
+  const st = H.styles.find((x) => x.id === sel.style);
+  if (!st) return null;
+  const c = st.colours.find((k) => k.id === sel.colour) || st.colours[0];
+  const g = H.bodies[body] || H.bodies.regular;
+  const [x, y, w, h] = c.box;
+  // Three layers: the hair behind the head, the mannequin's own head (from the bare picture) and the hair itself.
+  const [hx, hy, hw, hh] = g.head;
+  return { src: `${H.base}${st.id}-${c.id}.webp`, back: `${H.base}back-${st.id}-${c.id}.webp`,
+    head: { src: `${H.base}head-${body in H.bodies ? body : 'regular'}.webp`, x: hx, y: hy, w: hw, h: hh },
+    x: g.cx + x * g.kx, y: g.cy + y * g.ky, w: w * g.kx, h: h * g.ky };
+}
+
 function renderMe(box) {
   const section = (title, note) => {
     const d = document.createElement('section');
@@ -262,37 +323,63 @@ function renderMe(box) {
   const button = (label, onclick, kind = '') => { const b = document.createElement('button'); b.className = `me-btn ${kind}`; b.textContent = label; b.onclick = onclick; return b; };
   const again = () => { savePrefs(); update(); renderItems(); };
 
-  // Hair for the studio mannequin: realistic styles painted on the mannequin's head, when they have been prepared.
+  // Hair for the studio mannequin: real hairstyles cut from the hairstyle sheet and laid over the outfit picture.
   const hair = window.HAIR?.[myDept()];
   if (!photoView()) {
     if (hair) {
       const cur = prefs.mqHair || {};
-      const s = section('Hair', 'Shown on the mannequin with every outfit.');
-      const colours = document.createElement('div');
-      colours.className = 'me-colours';
-      for (const c of hair.colours) {
-        const b = document.createElement('button');
-        b.className = 'me-colour' + ((cur.colour || hair.colours[0].id) === c.id ? ' on' : '');
-        b.innerHTML = `<i style="background:${c.hex}"></i>${c.name}`;
-        b.onclick = () => { prefs.mqHair = { ...cur, colour: c.id }; again(); };
-        colours.appendChild(b);
+      const st = hair.styles.find((x) => x.id === cur.style);
+      const s = section('Hair', 'Pick a hairstyle, then a colour. It stays on the mannequin with every outfit.');
+      // Colours that go with what she is wearing right now
+      const sug = suggestHairColours(st || hair.styles[0]);
+      if (sug.length) {
+        const p = document.createElement('p');
+        p.className = 'me-note me-sug';
+        p.innerHTML = `<b>Goes with this outfit:</b> ${sug.map((c) => `<button class="me-chip" data-c="${c.id}"><i style="background:${c.hex}"></i>${c.name}</button>`).join('')}`;
+        p.querySelectorAll('button').forEach((b) => (b.onclick = () => {
+          prefs.mqHair = { style: cur.style || (st || hair.styles[0]).id, colour: b.dataset.c }; again();
+        }));
+        s.appendChild(p);
       }
-      s.appendChild(colours);
       const grid = document.createElement('div');
       grid.className = 'me-grid';
-      const colour = cur.colour || hair.colours[0].id;
       const card = (id, name, img) => {
         const b = document.createElement('button');
         b.className = 'me-card' + ((cur.style || '') === id ? ' on' : '');
-        b.innerHTML = `${img ? `<img src="${img}" alt="" loading="lazy">` : '<div class="me-none"></div>'}<span>${name}</span>`;
-        b.onclick = () => { prefs.mqHair = { ...cur, colour, style: id }; again(); };
+        b.innerHTML = `${img ? `<img src="${img}" alt="" loading="lazy">` : '<div class="me-none"><span>No hair</span></div>'}<span>${name}</span>`;
+        b.onclick = () => {
+          const target = hair.styles.find((x) => x.id === id);
+          prefs.mqHair = id ? { style: id, colour: closestHairColour(target, cur.colour) } : {};
+          again();
+        };
         grid.appendChild(b);
       };
-      card('', 'No hair', `${hair.base}none.webp`);
-      for (const st of hair.styles) if (st.colours.includes(colour)) card(st.id, st.name, `${hair.base}thumb-${st.id}-${colour}.webp`);
+      card('', 'No hair', '');
+      for (const x of hair.styles) {
+        const c = x.colours.find((k) => k.id === cur.colour) || x.colours[0];
+        card(x.id, x.name, `${hair.base}thumb-${x.id}-${c.id}.webp`);
+      }
+      if (st) {
+        const h = document.createElement('h4');
+        h.className = 'me-sub';
+        h.textContent = `${st.name} — colour`;
+        s.appendChild(h);
+        const colours = document.createElement('div');
+        colours.className = 'me-colours';
+        const sugIds = new Set(sug.map((c) => c.id));
+        for (const c of st.colours) {
+          const b = document.createElement('button');
+          b.className = 'me-colour' + (c.id === (cur.colour || st.colours[0].id) ? ' on' : '') + (sugIds.has(c.id) ? ' sug' : '');
+          b.title = sugIds.has(c.id) ? 'Goes with this outfit' : '';
+          b.innerHTML = `<i style="background:${c.hex}"></i>${c.name}`;
+          b.onclick = () => { prefs.mqHair = { style: st.id, colour: c.id }; again(); };
+          colours.appendChild(b);
+        }
+        s.appendChild(colours);
+      }
       s.appendChild(grid);
     } else {
-      section('Hair', 'Realistic hairstyles for the mannequin are being prepared and will appear here.');
+      section('Hair', 'Hairstyles for this mannequin are coming soon.');
     }
   }
 
@@ -507,7 +594,7 @@ function fittedPicture(look) {
       // The feet area is drawn on top: the chosen shoes when they have been fitted to this body, bare feet otherwise.
       const sh = F.shoes, sid = look.shoes?.pid, fittedShoe = !!(sh && sid && sh.ids.includes(sid));
       const feet = sh ? { src: `${F.base}shoes/${fittedShoe ? sid : 'none'}.webp`, ...sh } : null;
-      return { src: `${F.base}${key}.webp`, w: F.w, h: F.h, standIn: b !== body, feet, fittedShoe };
+      return { src: `${F.base}${key}.webp`, w: F.w, h: F.h, standIn: b !== body, feet, fittedShoe, hair: hairLayer(b) };
     }
   }
   return null;
@@ -523,15 +610,19 @@ function update() {
       if (mine !== stageLoad) return;
       $('figure').setAttribute('viewBox', `0 0 ${fitted.w} ${fitted.h}`);
       const feet = fitted.feet ? `<image href="${fitted.feet.src}" x="${fitted.feet.x}" y="${fitted.feet.y}" width="${fitted.feet.w}" height="${fitted.feet.h}"/>` : '';
-      $('figure').innerHTML = `<image href="${fitted.src}" x="0" y="0" width="${fitted.w}" height="${fitted.h}"/>${feet}`;
+      const hr = fitted.hair;
+      const at = (src) => `<image href="${src}" x="${hr.x.toFixed(1)}" y="${hr.y.toFixed(1)}" width="${hr.w.toFixed(1)}" height="${hr.h.toFixed(1)}" preserveAspectRatio="none"/>`;
+      const hair = hr ? at(hr.back) + `<image href="${hr.head.src}" x="${hr.head.x}" y="${hr.head.y}" width="${hr.head.w}" height="${hr.head.h}"/>` + at(hr.src) : '';
+      $('figure').innerHTML = `<image href="${fitted.src}" x="0" y="0" width="${fitted.w}" height="${fitted.h}"/>${feet}${hair}`;
     };
-    // Wait for the outfit and the feet pictures together.
-    let waiting = fitted.feet ? 2 : 1;
+    // Wait for the outfit, feet and hair pictures together.
+    let waiting = 1 + !!fitted.feet + (fitted.hair ? 3 : 0);
     const ready = () => { if (--waiting <= 0) show(); };
     const pre = new Image();
     pre.onload = pre.onerror = ready;
     pre.src = fitted.src;
     if (fitted.feet) { const pf = new Image(); pf.onload = pf.onerror = ready; pf.src = fitted.feet.src; }
+    if (fitted.hair) for (const src of [fitted.hair.src, fitted.hair.back, fitted.hair.head.src]) { const ph = new Image(); ph.onload = ph.onerror = ready; ph.src = src; }
     if (!$('figure').firstChild) show();
     const note = 'Shown on the medium body: this outfit has no picture for this body type yet.';
     if (fitted.standIn) $('stage-caption').textContent = note;

@@ -5,7 +5,7 @@ For each gender, the head-and-shoulders area of the medium mannequin is repainte
 each colour, three versions each. The blank face is left untouched. Results go to
 studio-tools/hair-fitted/<w|m>/<style>-<colour>-<a|b|c>.png with the area's position in boxes.json; the
 studio later cuts the hair out and layers it onto every body type.
-NOT YET RUN: written without a GPU to test on.
+First run (general model) left most heads bald or reshaped; this version uses a dedicated inpainting model.
 """
 import argparse, json, os
 import numpy as np
@@ -21,28 +21,32 @@ OUT = os.path.join(TOOLS, "hair-fitted")
 # style id -> (description, reaches below the chin?)
 STYLES = {
     "w": {
-        "long-straight": ("long straight hair with a centre parting, falling past the shoulders", True),
-        "long-wavy": ("long loose wavy hair falling past the shoulders", True),
-        "bob": ("a sleek chin-length bob haircut", False),
-        "pixie": ("a short pixie haircut", False),
-        "ponytail": ("hair pulled back into a high ponytail", False),
-        "curly": ("voluminous shoulder-length curly hair", True),
+        "long-straight": ("long sleek straight hair with a centre parting, smooth and glossy, falling over the front of both shoulders down to the chest", True),
+        "long-wavy": ("long hair in soft loose beach waves with a centre parting, falling over both shoulders down to the chest", True),
+        "bob": ("a blunt chin-length bob with a centre parting, smooth and full, ends curving in at the jaw", False),
+        "pixie": ("a short pixie cut with a soft side-swept fringe, tapered at the sides and nape, ears showing", False),
+        "ponytail": ("a sleek high ponytail, hair pulled smoothly back off the face and tied at the crown, the tail falling behind", False),
+        "curly": ("shoulder-length defined springy curls with lots of volume and a side parting", True),
     },
     "m": {
-        "crew-cut": ("a short neat crew cut", False),
-        "textured-crop": ("a short textured crop haircut with a little length on top", False),
-        "side-part": ("a classic short side-parted haircut", False),
-        "slicked-back": ("medium-length hair slicked back", False),
-        "wavy-medium": ("medium-length wavy hair covering the ears", False),
-        "curly-short": ("short curly hair", False),
+        "crew-cut": ("a short neat crew cut, even short length on top, tapered short at the sides", False),
+        "textured-crop": ("a short textured crop, messy matte texture on top with a short fringe, faded short sides", False),
+        "side-part": ("a classic side parting, neatly combed short hair with a tapered side", False),
+        "slicked-back": ("medium-length hair combed straight back off the forehead with a slight shine, short tapered sides", False),
+        "wavy-medium": ("medium-length loose wavy hair, tousled, covering the tops of the ears", False),
+        "curly-short": ("short tight natural curls on top with faded short sides", False),
     },
 }
 COLOURS = {"black": "jet black", "brown": "dark chestnut brown", "blonde": "golden blonde", "red": "auburn red"}
-PROMPT = ("studio photo, straight front view of the head and shoulders of a glossy light grey faceless mannequin wearing a wig: "
-          "{colour} {style}, realistic natural hair with fine strands, the face is a smooth blank grey surface, "
-          "pure white background, soft even studio lighting, photorealistic, sharp focus")
-NEGATIVE = ("face, eyes, eyebrows, nose, mouth, lips, makeup, skin, human, person, hat, cap, headband, text, logo, "
-            "hair covering the face, deformed, blurry, cropped")
+PROMPT = ("a hairdresser's display wig on a glossy light grey faceless mannequin head, front view: {colour} hair, {style}. "
+          "Thick, full, healthy hair with natural volume at the roots, individual strands and soft highlights visible, natural hairline. "
+          "Studio photo of head and shoulders, pure white background, soft even lighting, photorealistic, sharp focus")
+NEGATIVE = ("bald, bald head, hairless, shaved head, thin hair, sparse hair, receding hairline, helmet hair, plastic hair, painted hair, "
+            "face, eyes, eyebrows, nose, mouth, lips, makeup, skin, human, person, hat, cap, headband, text, logo, "
+            "hair covering the face, enlarged head, elongated head, deformed, blurry, cropped")
+# A model trained specifically for filling in a masked area: it keeps what is outside the mask and paints the inside to match,
+# which the general model did badly (bald or reshaped heads).
+MODEL = "diffusers/stable-diffusion-xl-1.0-inpainting-0.1"
 CROP = 768       # head-and-shoulders area in the 1074 x 2000 mannequin picture
 GEN = 1024       # the same area enlarged for the image model
 
@@ -86,7 +90,8 @@ def main():
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
 
-    pipe = StableDiffusionXLInpaintPipeline.from_pretrained("stabilityai/stable-diffusion-xl-base-1.0", torch_dtype=torch.float16, variant="fp16", use_safetensors=True)
+    print("Loading the inpainting model (about 7 GB download the first time)...", flush=True)
+    pipe = StableDiffusionXLInpaintPipeline.from_pretrained(MODEL, torch_dtype=torch.float16, variant="fp16", use_safetensors=True)
     pipe.to("cuda")
     os.makedirs(OUT, exist_ok=True)
     boxes_path = os.path.join(OUT, "boxes.json")
@@ -116,6 +121,9 @@ def main():
                                width=GEN, height=GEN, strength=0.99, guidance_scale=8.0, num_inference_steps=args.steps,
                                generator=torch.Generator("cuda").manual_seed(seed)).images[0]
                     out = out.resize((CROP, CROP), Image.LANCZOS)
+                    # Outside the painted area the mannequin stays exactly as it was: the head and face cannot be altered.
+                    keep = mask.crop(box).filter(ImageFilter.GaussianBlur(3))
+                    out = Image.composite(out, src.crop(box), keep)
                     out.save(path)
                     print("wrote", dept, sid, cid, "abcdef"[t], flush=True)
                     thumbs.append(out.resize((192, 192)))
